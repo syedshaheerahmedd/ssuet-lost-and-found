@@ -25,11 +25,11 @@ public class SelfTest {
         map.remove(1001);
         check("4. Two IDs with the same index", bothFound && map.get(1001) == null && map.get(1102) == second);
 
-        String error = claim(system, 1001);
+        String error = claim(system, 1001, "2024-SE-001");
         check("5. Lost item cannot be claimed", !error.isEmpty() && system.getClaims().size() == 0);
 
-        claim(system, 1002);
-        claim(system, 1002);
+        claim(system, 1002, "2024-SE-001");
+        claim(system, 1002, "2024-SE-002");
         boolean firstApproved = system.processNextClaim(true);
         boolean secondApproved = system.processNextClaim(true);
         check("6. Only the first claim gets the item", firstApproved && !secondApproved);
@@ -47,7 +47,7 @@ public class SelfTest {
                 && system.findItem(third.getId()) == null && system.getRecent().peek() == second);
 
         report(system, Status.FOUND);
-        claim(system, 1004);
+        claim(system, 1004, "2024-SE-001");
         check("9. No undo while a claim is pending", !undo(system).isEmpty() && system.findItem(1004) != null);
 
         LostFoundSystem small = new LostFoundSystem();
@@ -66,8 +66,19 @@ public class SelfTest {
         }
         check("11. Blank name is refused", error.equals("Item name cannot be blank."));
 
+        LostFoundSystem other = new LostFoundSystem();
+        Item item = report(other, Status.FOUND);
+        claim(other, 1001, "2024-SE-001");
+        error = claim(other, 1001, "2024-se-001");
+        claim(other, 1001, "2024-SE-002");
+        check("12. Same student cannot claim twice", !error.isEmpty() && other.getClaims().size() == 2);
+
+        other.processNextClaim(true);
+        other.processNextClaim(true);
+        check("13. Item remembers who got it", item.getReturnedTo().getRollNo().equals("2024-SE-001"));
+
         if (failed == 0) {
-            System.out.println("All 11 test cases passed.");
+            System.out.println("All 13 test cases passed.");
         } else {
             System.out.println(failed + " test cases FAILED.");
             System.exit(1);
@@ -88,9 +99,9 @@ public class SelfTest {
     }
 
     // Returns the error message, or an empty string if it worked
-    static String claim(LostFoundSystem system, int itemId) {
+    static String claim(LostFoundSystem system, int itemId, String rollNo) {
         try {
-            system.submitClaim(itemId, "Sara", "2024-SE-001", "0300", "My name is inside");
+            system.submitClaim(itemId, "Sara", rollNo, "0300", "My name is inside");
             return "";
         } catch (IllegalStateException e) {
             return e.getMessage();

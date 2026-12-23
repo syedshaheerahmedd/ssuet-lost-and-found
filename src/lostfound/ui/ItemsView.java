@@ -8,6 +8,7 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
+import lostfound.Claim;
 import lostfound.Item;
 import lostfound.LostFoundSystem;
 import lostfound.Status;
@@ -141,7 +142,14 @@ class ItemsView extends JPanel {
         tag.setId(item.getId());
         status.setStatus(item.getStatus());
         details.addTitle(item.getName());
-        if (!item.getDescription().isEmpty()) {
+        if (item.getStatus() == Status.RETURNED) {
+            Claim claim = item.getReturnedTo();
+            details.addDetail("Returned to", claim.getName() + ", " + claim.getRollNo());
+        }
+        if (item.getStatus() == Status.FOUND) {
+            // Otherwise anyone could copy it into a false claim
+            details.addDetail("Description", "Hidden. The owner must describe the item in the claim.");
+        } else if (!item.getDescription().isEmpty()) {
             details.addDetail("Description", item.getDescription());
         }
         details.addDetail("Category", item.getCategory());

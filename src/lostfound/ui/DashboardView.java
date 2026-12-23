@@ -152,7 +152,6 @@ class DashboardView extends JPanel {
             claimTag.setId(claim.getItemId());
             claimDetails.addTitle(system.findItem(claim.getItemId()).getName());
             claimDetails.addDetail("Claimed by", claim.getName() + ", " + claim.getRollNo());
-            claimDetails.addDetail("Proof of ownership", claim.getProof());
         }
     }
 }

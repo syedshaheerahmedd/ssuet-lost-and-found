@@ -67,8 +67,13 @@ class ClaimDialog extends JDialog {
             return;
         }
 
-        window.system.submitClaim(item.getId(), name.getText(), rollNo.getText(),
-                contact.getText(), proof.getText());
+        try {
+            window.system.submitClaim(item.getId(), name.getText(), rollNo.getText(),
+                    contact.getText(), proof.getText());
+        } catch (IllegalStateException e) {
+            rollNo.showError(e.getMessage());
+            return;
+        }
         dispose();
         window.refresh();
         window.showMessage("Claim submitted. It is number " + window.system.getClaims().size() + " in the queue.");

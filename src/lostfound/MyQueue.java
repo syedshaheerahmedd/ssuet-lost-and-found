@@ -64,6 +64,18 @@ public class MyQueue {
         return false;
     }
 
+    // True if this student is already waiting for this item
+    public boolean hasClaimFrom(String rollNo, int itemId) {
+        Node current = front;
+        while (current != null) {
+            if (current.claim.getItemId() == itemId && current.claim.getRollNo().equalsIgnoreCase(rollNo)) {
+                return true;
+            }
+            current = current.next;
+        }
+        return false;
+    }
+
     // Front claim first
     public Claim[] toArray() {
         Claim[] claims = new Claim[size];

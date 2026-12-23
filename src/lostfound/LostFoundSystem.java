@@ -55,6 +55,9 @@ public class LostFoundSystem {
         if (item == null || item.getStatus() != Status.FOUND) {
             throw new IllegalStateException("Only a found item can be claimed.");
         }
+        if (claims.hasClaimFrom(rollNo, itemId)) {
+            throw new IllegalStateException("This student is already in the queue for this item.");
+        }
 
         claims.enqueue(new Claim(nextClaimId, itemId, name, rollNo, contact, proof));
         nextClaimId++;
@@ -72,7 +75,7 @@ public class LostFoundSystem {
             return false;   // someone else already got it
         }
         if (approve) {
-            item.setStatus(Status.RETURNED);
+            item.returnTo(claim);
         }
         return approve;
     }
