@@ -1,0 +1,116 @@
+package lostfound;
+
+import java.time.LocalDate;
+
+// The test cases from the PRD. Number 11 here checks a blank name,
+// because typing "abc" in the search box has to be tried in the app itself.
+public class SelfTest {
+    static int failed = 0;
+
+    public static void main(String[] args) {
+        LostFoundSystem system = new LostFoundSystem();
+        Item first = report(system, Status.LOST);
+        Item second = report(system, Status.FOUND);
+        Item third = report(system, Status.LOST);
+
+        check("1. Items are listed in report order", ids(system).equals("1001 1002 1003 "));
+        check("2. Search finds the right item", system.findItem(1002) == second);
+        check("3. Unknown ID is not found", system.findItem(9999) == null && system.findItem(-5) == null);
+
+        // 1001 and 1102 both give index 92
+        MyHashMap map = new MyHashMap();
+        map.put(1001, first);
+        map.put(1102, second);
+        boolean bothFound = map.get(1001) == first && map.get(1102) == second;
+        map.remove(1001);
+        check("4. Two IDs with the same index", bothFound && map.get(1001) == null && map.get(1102) == second);
+
+        String error = claim(system, 1001);
+        check("5. Lost item cannot be claimed", !error.isEmpty() && system.getClaims().size() == 0);
+
+        claim(system, 1002);
+        claim(system, 1002);
+        boolean firstApproved = system.processNextClaim(true);
+        boolean secondApproved = system.processNextClaim(true);
+        check("6. Only the first claim gets the item", firstApproved && !secondApproved);
+
+        error = "";
+        try {
+            system.processNextClaim(true);
+        } catch (IllegalStateException e) {
+            error = e.getMessage();
+        }
+        check("7. No claim to process", error.equals("No pending claims."));
+
+        system.undoLastReport();
+        check("8. Undo removes the item everywhere", ids(system).equals("1001 1002 ")
+                && system.findItem(third.getId()) == null && system.getRecent().peek() == second);
+
+        report(system, Status.FOUND);
+        claim(system, 1004);
+        check("9. No undo while a claim is pending", !undo(system).isEmpty() && system.findItem(1004) != null);
+
+        LostFoundSystem small = new LostFoundSystem();
+        report(small, Status.LOST);
+        undo(small);
+        error = undo(small);
+        report(small, Status.LOST);
+        check("10. Undo until empty, then report again",
+                error.equals("Nothing to undo.") && ids(small).equals("1002 "));
+
+        error = "";
+        try {
+            system.reportItem(Status.LOST, "  ", "Other", "", "Gate", LocalDate.now(), "Ali", "0300");
+        } catch (IllegalArgumentException e) {
+            error = e.getMessage();
+        }
+        check("11. Blank name is refused", error.equals("Item name cannot be blank."));
+
+        if (failed == 0) {
+            System.out.println("All 11 test cases passed.");
+        } else {
+            System.out.println(failed + " test cases FAILED.");
+            System.exit(1);
+        }
+    }
+
+    static void check(String name, boolean passed) {
+        if (passed) {
+            System.out.println("PASS " + name);
+        } else {
+            System.out.println("FAIL " + name);
+            failed++;
+        }
+    }
+
+    static Item report(LostFoundSystem system, Status status) {
+        return system.reportItem(status, "Umbrella", "Other", "", "Main gate", LocalDate.now(), "Ali", "0300");
+    }
+
+    // Returns the error message, or an empty string if it worked
+    static String claim(LostFoundSystem system, int itemId) {
+        try {
+            system.submitClaim(itemId, "Sara", "2024-SE-001", "0300", "My name is inside");
+            return "";
+        } catch (IllegalStateException e) {
+            return e.getMessage();
+        }
+    }
+
+    static String undo(LostFoundSystem system) {
+        try {
+            system.undoLastReport();
+            return "";
+        } catch (IllegalStateException e) {
+            return e.getMessage();
+        }
+    }
+
+    static String ids(LostFoundSystem system) {
+        String ids = "";
+        for (Item item : system.getItems().toArray()) {
+            ids += item.getId() + " ";
+        }
+        return ids;
+    }
+}

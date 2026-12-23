@@ -1,0 +1,90 @@
+package lostfound.ui;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextArea;
+import javax.swing.text.JTextComponent;
+
+// Text box with a name above it and a hint below it. Errors are shown in place of the hint.
+class Field extends JPanel {
+    private JTextComponent input;
+    private String hint;
+    private JLabel note;
+    private boolean hasError;
+
+    Field(String name, String hint, JTextComponent input) {
+        super(new BorderLayout(0, 5));
+        this.input = input;
+        this.hint = hint;
+        setOpaque(false);
+
+        JLabel nameLabel = Theme.label(name, Theme.bold(13), Theme.TEXT);
+        nameLabel.setLabelFor(input);
+        note = Theme.label("", Theme.font(12), Theme.GREY);
+        input.setFont(Theme.font(14));
+        if (input instanceof JTextArea) {
+            ((JTextArea) input).setLineWrap(true);
+            ((JTextArea) input).setWrapStyleWord(true);
+        }
+        input.addFocusListener(new FocusAdapter() {
+            public void focusGained(FocusEvent e) {
+                updateBorder();
+            }
+
+            public void focusLost(FocusEvent e) {
+                updateBorder();
+            }
+        });
+
+        add(nameLabel, BorderLayout.NORTH);
+        add(input, BorderLayout.CENTER);
+        add(note, BorderLayout.SOUTH);
+        clearError();
+    }
+
+    String getText() {
+        return input.getText().trim();
+    }
+
+    void setText(String text) {
+        input.setText(text);
+    }
+
+    void showError(String error) {
+        hasError = true;
+        note.setText(error);
+        note.setForeground(Theme.RED);
+        updateBorder();
+    }
+
+    void clearError() {
+        hasError = false;
+        note.setText(hint);
+        note.setForeground(Theme.GREY);
+        updateBorder();
+    }
+
+    // Shows the error and returns false if the box is empty
+    boolean isFilled(String error) {
+        if (getText().isEmpty()) {
+            showError(error);
+            return false;
+        }
+        clearError();
+        return true;
+    }
+
+    private void updateBorder() {
+        Color color = Theme.BORDER;
+        if (hasError) {
+            color = Theme.RED;
+        } else if (input.isFocusOwner()) {
+            color = Theme.BLUE;
+        }
+        input.setBorder(new RoundBorder(color, 9, 11));
+    }
+}

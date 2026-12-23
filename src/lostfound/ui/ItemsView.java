@@ -1,0 +1,152 @@
+package lostfound.ui;
+
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import javax.swing.Box;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.border.EmptyBorder;
+import lostfound.Item;
+import lostfound.LostFoundSystem;
+import lostfound.Status;
+
+// All items (linked list), search by ID (hash map) and the details of one item
+class ItemsView extends JPanel {
+    private MainWindow window;
+    private LostFoundSystem system;
+
+    private JList<Item> itemList = new JList<>();
+    private JTextField searchBox = new JTextField(10);
+    private Field searchField = new Field("Search by item ID", "The ID is on the item's tag.", searchBox);
+    private JPanel tagPanel = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    private TagLabel tag = new TagLabel(96, 39);
+    private StatusLabel status = new StatusLabel();
+    private DetailsPane details = new DetailsPane();
+    private RoundButton foundButton = new RoundButton("Mark as found", true);
+    private RoundButton claimButton = new RoundButton("Submit a claim", true);
+
+    ItemsView(MainWindow window) {
+        super(new BorderLayout(0, 20));
+        this.window = window;
+        this.system = window.system;
+        setBackground(Theme.BACKGROUND);
+        setBorder(new EmptyBorder(24, 32, 12, 32));
+
+        itemList.setCellRenderer(new ItemRow());
+        itemList.setFixedCellHeight(66);
+        itemList.setFixedCellWidth(100);   // the list still stretches to fill the card
+        itemList.addListSelectionListener(e -> showDetails());
+        RoundPanel listCard = new RoundPanel();
+        listCard.add(Theme.cardTitle("Items in report order", "LinkedList"), BorderLayout.NORTH);
+        listCard.add(Theme.scroll(itemList), BorderLayout.CENTER);
+
+        JPanel right = Theme.panel(new BorderLayout(0, 16));
+        right.setPreferredSize(new Dimension(340, 0));
+        right.add(createSearchCard(), BorderLayout.NORTH);
+        right.add(createDetailsCard(), BorderLayout.CENTER);
+
+        JPanel center = Theme.panel(new BorderLayout(16, 0));
+        center.add(listCard, BorderLayout.CENTER);
+        center.add(right, BorderLayout.EAST);
+
+        add(Theme.pageTitle("All items", "Select an item to see its details, mark it as found or submit a claim."),
+                BorderLayout.NORTH);
+        add(center, BorderLayout.CENTER);
+    }
+
+    private JPanel createSearchCard() {
+        RoundButton searchButton = new RoundButton("Search", true);
+        searchButton.addActionListener(e -> search());
+        searchBox.addActionListener(e -> search());   // pressing Enter
+
+        JPanel top = Theme.panel(new BorderLayout());
+        top.add(Theme.cardTitle("Find an item", "HashMap"), BorderLayout.WEST);
+        top.add(searchButton, BorderLayout.EAST);
+
+        RoundPanel card = new RoundPanel();
+        card.add(top, BorderLayout.NORTH);
+        card.add(searchField, BorderLayout.CENTER);
+        return card;
+    }
+
+    private JPanel createDetailsCard() {
+        foundButton.addActionListener(e -> markFound());
+        claimButton.addActionListener(e -> new ClaimDialog(window, itemList.getSelectedValue()).setVisible(true));
+
+        tagPanel.add(tag);
+        tagPanel.add(Box.createHorizontalStrut(12));
+        tagPanel.add(status);
+        // Only one of the two buttons is visible at a time
+        JPanel buttons = Theme.panel(new BorderLayout());
+        buttons.add(foundButton, BorderLayout.NORTH);
+        buttons.add(claimButton, BorderLayout.SOUTH);
+
+        RoundPanel card = new RoundPanel();
+        card.add(tagPanel, BorderLayout.NORTH);
+        card.add(Theme.scroll(details), BorderLayout.CENTER);
+        card.add(buttons, BorderLayout.SOUTH);
+        return card;
+    }
+
+    private void search() {
+        int id;
+        try {
+            id = Integer.parseInt(searchField.getText());
+        } catch (NumberFormatException e) {
+            searchField.showError("Enter a whole number.");
+            return;
+        }
+
+        Item item = system.findItem(id);
+        if (item == null) {
+            itemList.clearSelection();
+            searchField.showError("Item not found.");
+        } else {
+            selectItem(item);
+        }
+    }
+
+    void selectItem(Item item) {
+        searchField.clearError();
+        itemList.setSelectedValue(item, true);
+    }
+
+    private void markFound() {
+        Item item = itemList.getSelectedValue();
+        system.markFound(item.getId());
+        window.refresh();
+        window.showMessage("Item " + item.getId() + " is marked as found.");
+    }
+
+    void refresh() {
+        Item selected = itemList.getSelectedValue();
+        itemList.setListData(system.getItems().toArray());
+        itemList.setSelectedValue(selected, true);
+        showDetails();
+    }
+
+    private void showDetails() {
+        Item item = itemList.getSelectedValue();
+        tagPanel.setVisible(item != null);
+        foundButton.setVisible(item != null && item.getStatus() == Status.LOST);
+        claimButton.setVisible(item != null && item.getStatus() == Status.FOUND);
+        details.setText("");
+        if (item == null) {
+            details.addDetail("No item selected", "Pick one from the list.");
+            return;
+        }
+
+        tag.setId(item.getId());
+        status.setStatus(item.getStatus());
+        details.addTitle(item.getName());
+        if (!item.getDescription().isEmpty()) {
+            details.addDetail("Description", item.getDescription());
+        }
+        details.addDetail("Category", item.getCategory());
+        details.addDetail("Location", item.getLocation());
+        details.addDetail("Date", item.getDate().format(Theme.DATE));
+        details.addDetail("Reported by", item.getReporterName() + ", " + item.getReporterContact());
+    }
+}

@@ -1,0 +1,2 @@
+# Keep Windows line endings, also in the ZIP download from GitHub
+*.bat -text
