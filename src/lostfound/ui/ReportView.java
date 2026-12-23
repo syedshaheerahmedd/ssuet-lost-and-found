@@ -1,6 +1,7 @@
 package lostfound.ui;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.KeyAdapter;
@@ -12,11 +13,9 @@ import java.time.format.ResolverStyle;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JRadioButton;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
@@ -33,12 +32,12 @@ class ReportView extends JPanel {
     private MainWindow window;
     private LostFoundSystem system;
 
-    private JRadioButton lostButton = new JRadioButton("I lost something", true);
-    private JRadioButton foundButton = new JRadioButton("I found something");
+    private OptionButton lostButton = new OptionButton("I lost something");
+    private OptionButton foundButton = new OptionButton("I found something");
     private JTextField nameBox = new JTextField(10);
     private JTextField locationBox = new JTextField(10);
     private Field name = new Field("Item name", "For example: Black backpack", nameBox);
-    private JComboBox<String> category = new JComboBox<>(new String[] {
+    private DropDown category = new DropDown(new String[] {
         "Electronics", "Bags", "Cards and documents", "Keys", "Books and notes", "Clothing", "Other"});
     private Field location = new Field("Location", "For example: Library, 2nd floor", locationBox);
     private Field date = new Field("Date", "Day/month/year", new JTextField(10));
@@ -49,7 +48,7 @@ class ReportView extends JPanel {
     private TagPreview preview = new TagPreview();
 
     ReportView(MainWindow window) {
-        super(new BorderLayout(0, 20));
+        super(new BorderLayout(0, 24));
         this.window = window;
         this.system = window.system;
         setBackground(Theme.BACKGROUND);
@@ -74,23 +73,21 @@ class ReportView extends JPanel {
     private JPanel createFormCard() {
         ButtonGroup group = new ButtonGroup();
         JPanel choice = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        for (JRadioButton button : new JRadioButton[] {lostButton, foundButton}) {
-            button.setFont(Theme.bold(15));
-            button.setOpaque(false);
-            button.setBorder(new EmptyBorder(0, 0, 0, 24));
-            group.add(button);
-            choice.add(button);
-        }
+        group.add(lostButton);
+        group.add(foundButton);
+        lostButton.setSelected(true);
+        choice.add(lostButton);
+        choice.add(Box.createHorizontalStrut(8));
+        choice.add(foundButton);
 
-        JLabel categoryLabel = Theme.label("Category", Theme.bold(13), Theme.TEXT);
+        JLabel categoryLabel = Theme.label("Category", Theme.STRONG, Theme.TEXT);
         categoryLabel.setLabelFor(category);
-        category.setFont(Theme.font(14));
-        JPanel categoryPanel = Theme.panel(new BorderLayout(0, 5));
+        JPanel categoryPanel = Theme.panel(new BorderLayout(0, 6));
         categoryPanel.add(categoryLabel, BorderLayout.NORTH);
         categoryPanel.add(category, BorderLayout.CENTER);
-        categoryPanel.add(Theme.label(" ", Theme.font(12), Theme.GREY), BorderLayout.SOUTH);
+        categoryPanel.add(Theme.label(" ", Theme.SMALL, Theme.GREY), BorderLayout.SOUTH);
 
-        RoundButton addButton = new RoundButton("Add report", true);
+        RoundButton addButton = new RoundButton("Add report", "plus", Theme.NAVY);
         addButton.addActionListener(e -> addReport());
         JPanel buttonPanel = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         buttonPanel.add(addButton);
@@ -106,10 +103,16 @@ class ReportView extends JPanel {
         form.add(description);
         form.add(Box.createVerticalStrut(10));
         form.add(createRow(reporterName, reporterContact));
-        form.add(Box.createVerticalStrut(6));
+        form.add(Box.createVerticalStrut(14));
         form.add(buttonPanel);
 
-        JPanel top = Theme.panel(new BorderLayout());
+        // A small width, so the form gets narrower with the window. It still stretches to fill the card.
+        JPanel top = new JPanel(new BorderLayout()) {
+            public Dimension getPreferredSize() {
+                return new Dimension(100, super.getPreferredSize().height);
+            }
+        };
+        top.setOpaque(false);
         top.add(form, BorderLayout.NORTH);
         RoundPanel card = new RoundPanel();
         card.add(Theme.scroll(top), BorderLayout.CENTER);
@@ -125,9 +128,9 @@ class ReportView extends JPanel {
 
     private JPanel createTagCard() {
         RoundPanel card = new RoundPanel();
-        card.add(Theme.label("Item tag", Theme.bold(17), Theme.TEXT), BorderLayout.NORTH);
+        card.add(Theme.label("Item tag", Theme.HEADING, Theme.TEXT), BorderLayout.NORTH);
         card.add(preview, BorderLayout.CENTER);
-        card.add(Theme.label("Keep this ID to search for the item later.", Theme.font(13), Theme.GREY),
+        card.add(Theme.label("Keep this ID to search for the item later.", Theme.SMALL, Theme.GREY),
                 BorderLayout.SOUTH);
         JPanel top = Theme.panel(new BorderLayout());
         top.add(card, BorderLayout.NORTH);

@@ -10,7 +10,7 @@ import javax.swing.border.EmptyBorder;
 class RoundPanel extends JPanel {
 
     RoundPanel() {
-        super(new BorderLayout(0, 14));
+        super(new BorderLayout(0, 12));
         setOpaque(false);
         setBorder(new EmptyBorder(20, 22, 20, 22));
     }

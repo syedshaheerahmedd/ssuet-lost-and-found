@@ -25,15 +25,25 @@ class TagPreview extends JComponent {
         Theme.smooth(g);
         Theme.drawTag(g, 0, 0, 288, 178);
         g.setColor(Theme.TAG_TEXT);
-        g.setFont(Theme.font(12));
+        g.setFont(Theme.SMALL);
         g.drawString("SSUET Lost & Found", 64, 36);
         g.setFont(Theme.idFont(46));
         g.drawString("" + id, 62, 88);
 
-        g.clipRect(0, 0, 276, 178);   // long names must not run over the edge
-        g.setFont(Theme.bold(17));
-        g.drawString(name, 64, 126);
-        g.setFont(Theme.font(13));
-        g.drawString(location, 64, 150);
+        g.setFont(Theme.HEADING);
+        g.drawString(shorten(name, g), 64, 126);
+        g.setFont(Theme.SMALL);
+        g.drawString(shorten(location, g), 64, 150);
+    }
+
+    // Cuts a long text so it does not run over the edge of the tag
+    private String shorten(String text, Graphics g) {
+        if (g.getFontMetrics().stringWidth(text) <= 205) {
+            return text;
+        }
+        while (g.getFontMetrics().stringWidth(text + "...") > 205) {
+            text = text.substring(0, text.length() - 1);
+        }
+        return text.trim() + "...";
     }
 }

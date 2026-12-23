@@ -39,9 +39,9 @@ class ClaimDialog extends JDialog {
         form.add(Box.createVerticalStrut(8));
         form.add(proof);
 
-        RoundButton cancelButton = new RoundButton("Cancel", false);
+        RoundButton cancelButton = new RoundButton("Cancel", Color.WHITE);
         cancelButton.addActionListener(e -> dispose());
-        RoundButton submitButton = new RoundButton("Submit claim", true);
+        RoundButton submitButton = new RoundButton("Submit claim", Theme.NAVY);
         submitButton.addActionListener(e -> submit());
         JPanel buttons = Theme.panel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.add(cancelButton);
@@ -50,11 +50,13 @@ class ClaimDialog extends JDialog {
         JPanel content = new JPanel(new BorderLayout(0, 16));
         content.setBackground(Color.WHITE);
         content.setBorder(new EmptyBorder(22, 26, 20, 26));
-        content.add(Theme.label("Claim " + item.getName(), Theme.bold(19), Theme.TEXT), BorderLayout.NORTH);
+        content.add(Theme.label("Claim " + item.getName(), Theme.SUBTITLE, Theme.TEXT), BorderLayout.NORTH);
         content.add(form, BorderLayout.CENTER);
         content.add(buttons, BorderLayout.SOUTH);
         setContentPane(content);
-        setSize(new Dimension(500, 560));
+        Theme.closeOnEscape(this);
+        getRootPane().setDefaultButton(submitButton);   // Enter submits the form
+        setSize(new Dimension(520, 575));
         setLocationRelativeTo(window);
     }
 

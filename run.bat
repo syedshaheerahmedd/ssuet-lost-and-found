@@ -13,4 +13,5 @@ if errorlevel 1 (
     exit /b 1
 )
 copy /y src\lostfound\ui\logo.png out\lostfound\ui\ >nul
+copy /y src\lostfound\ui\*.ttf out\lostfound\ui\ >nul
 start "" javaw -cp out lostfound.Main

@@ -30,18 +30,17 @@ public class MainWindow extends JFrame {
     private JPanel menu = new JPanel();
     private ButtonGroup menuGroup = new ButtonGroup();
 
-    // The strange letters are the icons
-    private MenuButton dashboardButton = new MenuButton("Dashboard", "\uE80F");
-    private MenuButton itemsButton = new MenuButton("All items", "\uE8FD");
-    private MenuButton reportButton = new MenuButton("Report an item", "\uE710");
-    private MenuButton claimsButton = new MenuButton("Claims", "\uE716");
+    private MenuButton dashboardButton = new MenuButton("Dashboard", "home");
+    private MenuButton itemsButton = new MenuButton("All items", "list");
+    private MenuButton reportButton = new MenuButton("Report an item", "plus");
+    private MenuButton claimsButton = new MenuButton("Claims", "person");
 
     private DashboardView dashboardView;
     private ItemsView itemsView;
     private ReportView reportView;
     private ClaimsView claimsView;
 
-    private JLabel message = Theme.label("", Theme.bold(14), Color.WHITE);
+    private RoundLabel message = new RoundLabel("", Color.WHITE, Theme.NAVY);
     private Timer messageTimer = new Timer(4000, e -> message.setVisible(false));
 
     public MainWindow(LostFoundSystem system) {
@@ -58,8 +57,8 @@ public class MainWindow extends JFrame {
         addPage(reportButton, reportView);
         addPage(claimsButton, claimsView);
 
-        message.setOpaque(true);
-        message.setBorder(new EmptyBorder(8, 16, 8, 16));
+        message.setFont(Theme.STRONG);
+        message.setBorder(new EmptyBorder(9, 20, 9, 20));
         message.setVisible(false);
         messageTimer.setRepeats(false);
         JPanel messageBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 32, 0));
@@ -86,9 +85,9 @@ public class MainWindow extends JFrame {
     }
 
     private void createMenu() {
-        JLabel title = Theme.label("Lost & Found", Theme.bold(18), Color.WHITE);
-        title.setIcon(new ImageIcon(getLogo(60)));
-        title.setIconTextGap(14);
+        JLabel title = Theme.label("Lost & Found", Theme.SUBTITLE, Color.WHITE);
+        title.setIcon(new ImageIcon(getLogo(52)));
+        title.setIconTextGap(12);
 
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
         menu.setBackground(Theme.NAVY);

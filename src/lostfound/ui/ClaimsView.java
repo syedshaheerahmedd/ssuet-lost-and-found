@@ -1,6 +1,7 @@
 package lostfound.ui;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -19,18 +20,18 @@ class ClaimsView extends JPanel {
     private MainWindow window;
     private LostFoundSystem system;
 
-    private JLabel title = Theme.label("", Theme.bold(19), Theme.TEXT);
+    private JLabel title = Theme.label("", Theme.SUBTITLE, Theme.TEXT);
     private TagLabel tag = new TagLabel(96, 39);
     private StatusLabel status = new StatusLabel();
     private DetailsPane itemDetails = new DetailsPane();
     private DetailsPane claimDetails = new DetailsPane();
-    private JLabel advice = Theme.label("", Theme.font(14), Theme.GREY);
-    private RoundButton approveButton = new RoundButton("Approve and return item", true);
-    private RoundButton rejectButton = new RoundButton("Reject claim", false);
+    private JLabel advice = Theme.label("", Theme.BODY, Theme.GREY);
+    private RoundButton approveButton = new RoundButton("Approve and return item", "check", Theme.NAVY);
+    private RoundButton rejectButton = new RoundButton("Reject claim", "cross", Color.WHITE);
     private JList<Claim> claimList = new JList<>();
 
     ClaimsView(MainWindow window) {
-        super(new BorderLayout(0, 20));
+        super(new BorderLayout(0, 24));
         this.window = window;
         this.system = window.system;
         setBackground(Theme.BACKGROUND);
@@ -58,6 +59,7 @@ class ClaimsView extends JPanel {
 
         JPanel top = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         top.add(title);
+        top.add(Box.createHorizontalStrut(12));
         top.add(tag);
         top.add(Box.createHorizontalStrut(12));
         top.add(status);
@@ -110,17 +112,17 @@ class ClaimsView extends JPanel {
         }
 
         Item item = system.findItem(claim.getItemId());
-        title.setText("Claim " + claim.getId() + " for item  ");
+        title.setText("Claim " + claim.getId() + " for item");
         tag.setId(item.getId());
         status.setStatus(item.getStatus());
 
-        itemDetails.addTitle("The item");
+        itemDetails.addTitle("The item", Theme.HEADING);
         itemDetails.addDetail("Name", item.getName());
         itemDetails.addDetail("Description", item.getDescription().isEmpty() ? "None given" : item.getDescription());
         itemDetails.addDetail("Location", item.getLocation());
         itemDetails.addDetail("Date", item.getDate().format(Theme.DATE));
 
-        claimDetails.addTitle("The student");
+        claimDetails.addTitle("The student", Theme.HEADING);
         claimDetails.addDetail("Name", claim.getName());
         claimDetails.addDetail("Roll number", claim.getRollNo());
         claimDetails.addDetail("Contact", claim.getContact());

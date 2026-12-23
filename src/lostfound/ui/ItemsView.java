@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import javax.swing.Box;
-import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
@@ -18,26 +17,23 @@ class ItemsView extends JPanel {
     private MainWindow window;
     private LostFoundSystem system;
 
-    private JList<Item> itemList = new JList<>();
+    private ItemList itemList = new ItemList();
     private JTextField searchBox = new JTextField(10);
     private Field searchField = new Field("Search by item ID", "The ID is on the item's tag.", searchBox);
     private JPanel tagPanel = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private TagLabel tag = new TagLabel(96, 39);
     private StatusLabel status = new StatusLabel();
     private DetailsPane details = new DetailsPane();
-    private RoundButton foundButton = new RoundButton("Mark as found", true);
-    private RoundButton claimButton = new RoundButton("Submit a claim", true);
+    private RoundButton foundButton = new RoundButton("Mark as found", "check", Theme.NAVY);
+    private RoundButton claimButton = new RoundButton("Submit a claim", "person", Theme.NAVY);
 
     ItemsView(MainWindow window) {
-        super(new BorderLayout(0, 20));
+        super(new BorderLayout(0, 24));
         this.window = window;
         this.system = window.system;
         setBackground(Theme.BACKGROUND);
         setBorder(new EmptyBorder(24, 32, 12, 32));
 
-        itemList.setCellRenderer(new ItemRow());
-        itemList.setFixedCellHeight(66);
-        itemList.setFixedCellWidth(100);   // the list still stretches to fill the card
         itemList.addListSelectionListener(e -> showDetails());
         RoundPanel listCard = new RoundPanel();
         listCard.add(Theme.cardTitle("Items in report order", "LinkedList"), BorderLayout.NORTH);
@@ -58,7 +54,7 @@ class ItemsView extends JPanel {
     }
 
     private JPanel createSearchCard() {
-        RoundButton searchButton = new RoundButton("Search", true);
+        RoundButton searchButton = new RoundButton("Search", Theme.NAVY);
         searchButton.addActionListener(e -> search());
         searchBox.addActionListener(e -> search());   // pressing Enter
 
@@ -141,7 +137,7 @@ class ItemsView extends JPanel {
 
         tag.setId(item.getId());
         status.setStatus(item.getStatus());
-        details.addTitle(item.getName());
+        details.addTitle(item.getName(), Theme.SUBTITLE);
         if (item.getStatus() == Status.RETURNED) {
             Claim claim = item.getReturnedTo();
             details.addDetail("Returned to", claim.getName() + ", " + claim.getRollNo());

@@ -16,19 +16,19 @@ class DetailsPane extends JTextPane {
         setBorder(null);
     }
 
-    void addTitle(String title) {
-        addText(title + "\n", Theme.bold(18), Theme.TEXT);
+    void addTitle(String title, Font font) {
+        addText(title + "\n", font, Theme.TEXT);
         addSpace();
     }
 
     void addDetail(String name, String value) {
-        addText(name + "\n", Theme.font(12), Theme.GREY);
-        addText(value + "\n", Theme.font(14), Theme.TEXT);
+        addText(name + "\n", Theme.SMALL, Theme.GREY);
+        addText(value + "\n", Theme.BODY, Theme.TEXT);
         addSpace();
     }
 
     private void addSpace() {
-        addText("\n", Theme.font(8), Theme.TEXT);
+        addText("\n", Theme.SMALL.deriveFont(9f), Theme.TEXT);
     }
 
     private void addText(String text, Font font, Color color) {

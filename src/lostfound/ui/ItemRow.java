@@ -14,9 +14,9 @@ import lostfound.Item;
 // One row in a list of items
 class ItemRow extends JPanel implements ListCellRenderer<Item> {
     private TagLabel tag = new TagLabel(70, 29);
-    private JLabel name = Theme.label("", Theme.bold(15), Theme.TEXT);
-    private JLabel place = Theme.label("", Theme.font(13), Theme.GREY);
-    private JLabel date = Theme.label("", Theme.font(13), Theme.GREY);
+    private JLabel name = Theme.label("", Theme.STRONG, Theme.TEXT);
+    private JLabel place = Theme.label("", Theme.SMALL, Theme.GREY);
+    private JLabel date = Theme.label("", Theme.SMALL, Theme.GREY);
     private StatusLabel status = new StatusLabel();
 
     ItemRow() {
@@ -44,7 +44,13 @@ class ItemRow extends JPanel implements ListCellRenderer<Item> {
         place.setText(item.getCategory() + ", " + item.getLocation());
         date.setText(item.getDate().format(Theme.DATE));
         status.setStatus(item.getStatus());
-        setBackground(selected ? Theme.SELECTED : Color.WHITE);
+        if (selected) {
+            setBackground(Theme.SELECTED);
+        } else if (index == ((ItemList) list).getHoverRow()) {
+            setBackground(Theme.HOVER);
+        } else {
+            setBackground(Color.WHITE);
+        }
         getAccessibleContext().setAccessibleName(item.toString());   // for screen readers
         return this;
     }

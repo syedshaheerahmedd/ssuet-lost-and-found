@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
@@ -17,15 +19,15 @@ class Field extends JPanel {
     private boolean hasError;
 
     Field(String name, String hint, JTextComponent input) {
-        super(new BorderLayout(0, 5));
+        super(new BorderLayout(0, 6));
         this.input = input;
         this.hint = hint;
         setOpaque(false);
 
-        JLabel nameLabel = Theme.label(name, Theme.bold(13), Theme.TEXT);
+        JLabel nameLabel = Theme.label(name, Theme.STRONG, Theme.TEXT);
         nameLabel.setLabelFor(input);
-        note = Theme.label("", Theme.font(12), Theme.GREY);
-        input.setFont(Theme.font(14));
+        note = Theme.label("", Theme.SMALL, Theme.GREY);
+        input.setFont(Theme.BODY);
         if (input instanceof JTextArea) {
             ((JTextArea) input).setLineWrap(true);
             ((JTextArea) input).setWrapStyleWord(true);
@@ -37,6 +39,15 @@ class Field extends JPanel {
 
             public void focusLost(FocusEvent e) {
                 updateBorder();
+            }
+        });
+
+        input.addKeyListener(new KeyAdapter() {
+            public void keyTyped(KeyEvent e) {
+                // Enter does not change the text, so the error stays
+                if (hasError && e.getKeyChar() != KeyEvent.VK_ENTER) {
+                    clearError();
+                }
             }
         });
 

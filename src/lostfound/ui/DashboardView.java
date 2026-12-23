@@ -1,6 +1,7 @@
 package lostfound.ui;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -9,8 +10,6 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 import lostfound.Claim;
@@ -23,17 +22,17 @@ class DashboardView extends JPanel {
     private MainWindow window;
     private LostFoundSystem system;
 
-    private JLabel lostCount = Theme.label("0", Theme.bold(32), Theme.TEXT);
-    private JLabel foundCount = Theme.label("0", Theme.bold(32), Theme.TEXT);
-    private JLabel returnedCount = Theme.label("0", Theme.bold(32), Theme.TEXT);
-    private JLabel claimCount = Theme.label("0", Theme.bold(32), Theme.TEXT);
-    private JList<Item> recentList = new JList<>();
+    private JLabel lostCount = Theme.label("0", Theme.NUMBER, Theme.TEXT);
+    private JLabel foundCount = Theme.label("0", Theme.NUMBER, Theme.TEXT);
+    private JLabel returnedCount = Theme.label("0", Theme.NUMBER, Theme.TEXT);
+    private JLabel claimCount = Theme.label("0", Theme.NUMBER, Theme.TEXT);
+    private ItemList recentList = new ItemList();
     private TagLabel claimTag = new TagLabel(88, 36);
     private DetailsPane claimDetails = new DetailsPane();
-    private RoundButton reviewButton = new RoundButton("Review claim", true);
+    private RoundButton reviewButton = new RoundButton("Review claim", "person", Theme.NAVY);
 
     DashboardView(MainWindow window) {
-        super(new BorderLayout(0, 20));
+        super(new BorderLayout(0, 24));
         this.window = window;
         this.system = window.system;
         setBackground(Theme.BACKGROUND);
@@ -57,21 +56,16 @@ class DashboardView extends JPanel {
 
     private JPanel createCountCard(String name, JLabel count) {
         RoundPanel card = new RoundPanel();
-        card.add(Theme.label(name, Theme.font(14), Theme.GREY), BorderLayout.NORTH);
+        card.add(Theme.label(name, Theme.BODY, Theme.GREY), BorderLayout.NORTH);
         card.add(count, BorderLayout.CENTER);
         return card;
     }
 
     private JPanel createRecentCard() {
-        recentList.setCellRenderer(new ItemRow());
-        recentList.setFixedCellHeight(66);
-        recentList.setFixedCellWidth(100);   // the list still stretches to fill the card
-
         // Open an item by clicking it or pressing Enter
         recentList.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
-                int row = recentList.locationToIndex(e.getPoint());
-                if (row >= 0 && recentList.getCellBounds(row, row).contains(e.getPoint())) {
+                if (recentList.rowAt(e.getPoint()) >= 0) {
                     window.openItem(recentList.getSelectedValue());
                 }
             }
@@ -84,7 +78,7 @@ class DashboardView extends JPanel {
             }
         });
 
-        RoundButton undoButton = new RoundButton("Undo last report", false);
+        RoundButton undoButton = new RoundButton("Undo last report", "undo", Color.WHITE);
         undoButton.addActionListener(e -> undo());
 
         JPanel top = Theme.panel(new BorderLayout());
@@ -120,10 +114,8 @@ class DashboardView extends JPanel {
             window.showError("Nothing to undo.");
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(window,
-                "Remove item " + last.getId() + "? You cannot bring it back.",
-                "Undo last report", JOptionPane.YES_NO_OPTION);
-        if (answer != JOptionPane.YES_OPTION) {
+        String text = "Item " + last.getId() + " will be removed. You cannot bring it back.";
+        if (!ConfirmDialog.ask(window, "Undo last report?", text, "Remove item")) {
             return;
         }
         try {
@@ -150,7 +142,7 @@ class DashboardView extends JPanel {
             claimDetails.addDetail("No pending claims", "New claims will wait here.");
         } else {
             claimTag.setId(claim.getItemId());
-            claimDetails.addTitle(system.findItem(claim.getItemId()).getName());
+            claimDetails.addTitle(system.findItem(claim.getItemId()).getName(), Theme.SUBTITLE);
             claimDetails.addDetail("Claimed by", claim.getName() + ", " + claim.getRollNo());
         }
     }

@@ -3,6 +3,7 @@ package lostfound.ui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.GridLayout;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -13,14 +14,15 @@ import lostfound.Claim;
 
 // One row in the list of waiting claims. The front claim is highlighted.
 class ClaimRow extends JPanel implements ListCellRenderer<Claim> {
-    private JLabel number = Theme.label("", Theme.bold(18), Theme.TEXT);
-    private JLabel name = Theme.label("", Theme.bold(15), Theme.TEXT);
-    private JLabel rollNo = Theme.label("", Theme.font(13), Theme.GREY);
+    private JLabel number = Theme.label("", Theme.HEADING, Theme.TEXT);
+    private JLabel name = Theme.label("", Theme.STRONG, Theme.TEXT);
+    private JLabel rollNo = Theme.label("", Theme.SMALL, Theme.GREY);
     private TagLabel tag = new TagLabel(60, 25);
 
     ClaimRow() {
         super(new BorderLayout(16, 0));
         setBorder(new EmptyBorder(8, 14, 8, 12));
+        number.setPreferredSize(new Dimension(14, 0));   // keeps the names in one line
         JPanel middle = Theme.panel(new GridLayout(2, 1));
         middle.add(name);
         middle.add(rollNo);

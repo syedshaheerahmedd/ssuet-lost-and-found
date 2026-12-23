@@ -1,51 +1,82 @@
 package lostfound.ui;
 
+import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridLayout;
+import java.awt.GraphicsEnvironment;
 import java.awt.LayoutManager;
 import java.awt.RenderingHints;
+import java.awt.event.KeyEvent;
+import java.awt.font.TextAttribute;
+import java.io.InputStream;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import javax.swing.Box;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.KeyStroke;
 import lostfound.Status;
 
 // Colours, fonts and small helper methods used by all the screens
 class Theme {
     static final Color NAVY = new Color(22, 33, 58);
     static final Color LIGHT_NAVY = new Color(42, 58, 94);
+    static final Color MENU_HOVER = new Color(32, 45, 75);
     static final Color BACKGROUND = new Color(243, 245, 249);
     static final Color LINE = new Color(223, 227, 235);
     static final Color BORDER = new Color(185, 193, 208);
     static final Color SELECTED = new Color(252, 244, 223);
+    static final Color HOVER = new Color(248, 249, 252);
     static final Color TEXT = new Color(27, 36, 54);
     static final Color GREY = new Color(93, 103, 123);
     static final Color LIGHT_GREY = new Color(180, 190, 211);
     static final Color YELLOW = new Color(242, 179, 61);
     static final Color BLUE = new Color(59, 111, 224);
     static final Color RED = new Color(180, 35, 24);
+    static final Color LIGHT_RED = new Color(201, 52, 40);
+    static final Color SHADOW = new Color(22, 33, 58, 45);
     static final Color TAG = new Color(251, 227, 169);
     static final Color TAG_BORDER = new Color(221, 184, 94);
     static final Color TAG_TEXT = new Color(95, 63, 5);
 
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy");
 
-    static Font font(int size) {
-        return new Font("Segoe UI", Font.PLAIN, size);
+    // The font files come with the app, so the text looks the same on every computer
+    private static final Font REGULAR = loadFont("PublicSans-Regular.ttf");
+    private static final Font SEMI_BOLD = loadFont("PublicSans-SemiBold.ttf");
+    private static final Font BOLD = loadFont("PublicSans-Bold.ttf");
+
+    // Every text in the app uses one of these styles
+    static final Font SMALL = REGULAR.deriveFont(13f);
+    static final Font BODY = REGULAR.deriveFont(14f);
+    static final Font STRONG = SEMI_BOLD.deriveFont(14f);
+    static final Font HEADING = SEMI_BOLD.deriveFont(16f);
+    static final Font SUBTITLE = BOLD.deriveFont(20f);
+    static final Font TITLE = BOLD.deriveFont(28f);
+    static final Font NUMBER = BOLD.deriveFont(36f);
+
+    private static Font loadFont(String fileName) {
+        try (InputStream file = Theme.class.getResourceAsStream(fileName)) {
+            Font font = Font.createFont(Font.TRUETYPE_FONT, file);
+            GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(font);
+            return font;
+        } catch (Exception e) {
+            System.out.println("Could not load " + fileName + ", using the default font.");
+            return new Font("SansSerif", Font.PLAIN, 14);
+        }
     }
 
-    static Font bold(int size) {
-        return new Font("Segoe UI Semibold", Font.PLAIN, size);
-    }
-
-    static Font idFont(int size) {
-        return new Font("Consolas", Font.BOLD, size);
+    // Item IDs have a little more space between the numbers, so they are easy to read
+    static Font idFont(float size) {
+        return BOLD.deriveFont(size).deriveFont(Collections.singletonMap(TextAttribute.TRACKING, 0.04f));
     }
 
     static Color textColor(Status status) {
@@ -85,20 +116,18 @@ class Theme {
     }
 
     static JPanel pageTitle(String title, String subtitle) {
-        JPanel panel = panel(new GridLayout(2, 1));
-        panel.add(label(title, bold(26), TEXT));
-        panel.add(label(subtitle, font(14), GREY));
+        JPanel panel = panel(new BorderLayout(0, 4));
+        panel.add(label(title, TITLE, TEXT), BorderLayout.NORTH);
+        panel.add(label(subtitle, BODY, GREY), BorderLayout.CENTER);
         return panel;
     }
 
     // Title of a card, with the name of the data structure next to it
     static JPanel cardTitle(String title, String structure) {
-        JLabel name = label(structure, idFont(12), GREY);
-        name.setBorder(new RoundBorder(BORDER, 3, 8));
-
         JPanel panel = panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        panel.add(label(title + "  ", bold(17), TEXT));
-        panel.add(name);
+        panel.add(label(title, HEADING, TEXT));
+        panel.add(Box.createHorizontalStrut(10));
+        panel.add(new RoundLabel(structure, GREY, BACKGROUND));
         return panel;
     }
 
@@ -106,10 +135,18 @@ class Theme {
         JScrollPane scroll = new JScrollPane(content);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getVerticalScrollBar().setUI(new SlimScrollBar());
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
+        scroll.getVerticalScrollBar().setOpaque(false);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
         return scroll;
+    }
+
+    static void closeOnEscape(JDialog dialog) {
+        dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
     // Turns on smooth edges and smooth text
