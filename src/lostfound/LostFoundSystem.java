@@ -5,12 +5,13 @@ import java.time.LocalDate;
 // All the rules of the system. The screens only call these methods.
 public class LostFoundSystem {
     private MyLinkedList items = new MyLinkedList();   // all items
-    private MyHashMap itemsById = new MyHashMap();     // search by ID
+    private MyHashMap<Integer, Item> itemsById = new MyHashMap<>();   // search by ID
     private MyStack recent = new MyStack();            // recent items and undo
     private MyQueue claims = new MyQueue();            // claim requests
 
     private int nextItemId = 1001;
     private int nextClaimId = 1;
+    private User user;   // who is logged in
 
     public Item reportItem(Status status, String name, String category, String description,
                            String location, LocalDate date, String reporterName, String reporterContact) {
@@ -39,6 +40,7 @@ public class LostFoundSystem {
     }
 
     public void markFound(int id) {
+        checkStaff();
         Item item = findItem(id);
         if (item == null || item.getStatus() != Status.LOST) {
             throw new IllegalStateException("Only a lost item can be marked as found.");
@@ -46,7 +48,15 @@ public class LostFoundSystem {
         item.setStatus(Status.FOUND);
     }
 
-    public void submitClaim(int itemId, String name, String rollNo, String contact, String proof) {
+    // The name and roll number come from the account, so nobody can claim as another student
+    public void submitClaim(int itemId, String contact, String proof) {
+        if (user == null || user.isStaff()) {
+            throw new IllegalStateException("Log in as a student to claim an item.");
+        }
+        addClaim(itemId, user.getName(), user.getRollNo(), contact, proof);
+    }
+
+    void addClaim(int itemId, String name, String rollNo, String contact, String proof) {
         checkNotEmpty(name, "Your name");
         checkNotEmpty(rollNo, "Roll number");
         checkNotEmpty(contact, "Contact");
@@ -66,6 +76,7 @@ public class LostFoundSystem {
     // Takes the first claim out of the queue.
     // Returns true if the item was given to this student.
     public boolean processNextClaim(boolean approve) {
+        checkStaff();
         Claim claim = claims.dequeue();
         if (claim == null) {
             throw new IllegalStateException("No pending claims.");
@@ -81,6 +92,7 @@ public class LostFoundSystem {
     }
 
     public Item undoLastReport() {
+        checkStaff();
         Item last = recent.peek();
         if (last == null) {
             throw new IllegalStateException("Nothing to undo.");
@@ -108,10 +120,18 @@ public class LostFoundSystem {
         return count;
     }
 
+    public void setUser(User user) { this.user = user; }
+    public User getUser() { return user; }
     public MyLinkedList getItems() { return items; }
     public MyStack getRecent() { return recent; }
     public MyQueue getClaims() { return claims; }
     public int getNextItemId() { return nextItemId; }
+
+    private void checkStaff() {
+        if (user == null || !user.isStaff()) {
+            throw new IllegalStateException("Only staff can do this.");
+        }
+    }
 
     private void checkNotEmpty(String value, String fieldName) {
         if (value.trim().isEmpty()) {

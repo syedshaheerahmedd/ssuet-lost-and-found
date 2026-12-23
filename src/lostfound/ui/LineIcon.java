@@ -47,6 +47,10 @@ class LineIcon implements Icon {
             g.drawLine(x + 2, y + 6, x + 11, y + 6);
             g.drawArc(x + 6, y + 6, 10, 10, -90, 180);
             g.drawLine(x + 11, y + 16, x + 7, y + 16);
+        } else if (name.equals("logout")) {
+            g.drawPolyline(new int[] {x + 7, x + 2, x + 2, x + 7}, new int[] {y + 2, y + 2, y + 16, y + 16}, 4);
+            g.drawLine(x + 7, y + 9, x + 16, y + 9);
+            g.drawPolyline(new int[] {x + 12, x + 16, x + 12}, new int[] {y + 5, y + 9, y + 13}, 3);
         } else if (name.equals("check")) {
             g.drawPolyline(new int[] {x + 3, x + 7, x + 15}, new int[] {y + 10, y + 14, y + 5}, 3);
         } else if (name.equals("cross")) {

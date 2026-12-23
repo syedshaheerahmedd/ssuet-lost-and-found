@@ -1,9 +1,12 @@
 package lostfound;
 
+import java.io.File;
+import java.io.IOException;
 import java.time.LocalDate;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import lostfound.ui.MainWindow;
+import lostfound.ui.LoginWindow;
 
 public class Main {
     public static void main(String[] args) {
@@ -13,9 +16,19 @@ public class Main {
             System.out.println("Using the default Java look.");
         }
 
+        // The accounts are saved in the home folder of the computer user
+        File file = new File(System.getProperty("user.home"), "ssuet-lost-found-accounts.txt");
+        Accounts accounts;
+        try {
+            accounts = new Accounts(file);
+        } catch (IOException | NumberFormatException e) {
+            JOptionPane.showMessageDialog(null, "Could not read the accounts in " + file);
+            return;
+        }
+
         LostFoundSystem system = new LostFoundSystem();
         addSampleData(system);
-        SwingUtilities.invokeLater(() -> new MainWindow(system).setVisible(true));
+        SwingUtilities.invokeLater(() -> new LoginWindow(system, accounts).setVisible(true));
     }
 
     // Made-up items and claims so the app does not start empty
@@ -37,11 +50,11 @@ public class Main {
         system.reportItem(Status.LOST, "Data structures notebook", "Books and notes",
                 "Green cover, spiral bound", "Lecture room 12", today, "Bilal Ahmed", "0300-0000003");
 
-        system.submitClaim(1003, "Ayesha Khan", "2024-SE-041", "0300-0000004",
+        system.addClaim(1003, "Ayesha Khan", "2024-SE-041", "0300-0000004",
                 "Red key ring on the handle, and a grey laptop charger inside.");
-        system.submitClaim(1003, "Usman Ali", "2023-CS-112", "0300-0000005",
+        system.addClaim(1003, "Usman Ali", "2023-CS-112", "0300-0000005",
                 "It is a black bag with books in it.");
-        system.submitClaim(1002, "Maryam Shah", "2024-SE-077", "0300-0000006",
+        system.addClaim(1002, "Maryam Shah", "2024-SE-077", "0300-0000006",
                 "Dent near the base, and my initials MS under the lid.");
     }
 }

@@ -49,8 +49,9 @@ class DashboardView extends JPanel {
         center.add(createRecentCard(), BorderLayout.CENTER);
         center.add(createClaimCard(), BorderLayout.EAST);
 
-        add(Theme.pageTitle("Dashboard", "What has been reported, and which claim needs a decision."),
-                BorderLayout.NORTH);
+        add(Theme.pageTitle("Dashboard", system.getUser().isStaff()
+                ? "What has been reported, and which claim needs a decision."
+                : "What has been reported, and where your claims are."), BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
     }
 
@@ -80,6 +81,7 @@ class DashboardView extends JPanel {
 
         RoundButton undoButton = new RoundButton("Undo last report", "undo", Color.WHITE);
         undoButton.addActionListener(e -> undo());
+        undoButton.setVisible(system.getUser().isStaff());
 
         JPanel top = Theme.panel(new BorderLayout());
         top.add(Theme.cardTitle("Recent reports", "Stack"), BorderLayout.WEST);
@@ -102,7 +104,7 @@ class DashboardView extends JPanel {
 
         RoundPanel card = new RoundPanel();
         card.setPreferredSize(new Dimension(320, 0));
-        card.add(Theme.cardTitle("Next claim", "Queue"), BorderLayout.NORTH);
+        card.add(Theme.cardTitle(system.getUser().isStaff() ? "Next claim" : "Your claims", "Queue"), BorderLayout.NORTH);
         card.add(middle, BorderLayout.CENTER);
         card.add(reviewButton, BorderLayout.SOUTH);
         return card;
@@ -134,16 +136,49 @@ class DashboardView extends JPanel {
         claimCount.setText("" + system.getClaims().size());
         recentList.setListData(system.getRecent().getTop(5));
 
+        claimDetails.setText("");
+        if (system.getUser().isStaff()) {
+            showNextClaim();
+        } else {
+            showMyClaims();
+        }
+    }
+
+    private void showNextClaim() {
         Claim claim = system.getClaims().peek();
         claimTag.setVisible(claim != null);
         reviewButton.setVisible(claim != null);
-        claimDetails.setText("");
         if (claim == null) {
             claimDetails.addDetail("No pending claims", "New claims will wait here.");
         } else {
             claimTag.setId(claim.getItemId());
             claimDetails.addTitle(system.findItem(claim.getItemId()).getName(), Theme.SUBTITLE);
             claimDetails.addDetail("Claimed by", claim.getName() + ", " + claim.getRollNo());
+        }
+    }
+
+    private void showMyClaims() {
+        claimTag.setVisible(false);
+        reviewButton.setVisible(false);
+        String rollNo = system.getUser().getRollNo();
+        boolean none = true;
+        for (Item item : system.getItems().toArray()) {
+            Claim got = item.getReturnedTo();
+            if (got != null && got.getRollNo().equals(rollNo)) {
+                claimDetails.addDetail(item.getId() + " " + item.getName(), "Approved. The item is yours.");
+                none = false;
+            }
+        }
+        Claim[] claims = system.getClaims().toArray();
+        for (int i = 0; i < claims.length; i++) {
+            if (claims[i].getRollNo().equals(rollNo)) {
+                String name = system.findItem(claims[i].getItemId()).getName();
+                claimDetails.addDetail(claims[i].getItemId() + " " + name, "Number " + (i + 1) + " in the queue.");
+                none = false;
+            }
+        }
+        if (none) {
+            claimDetails.addDetail("No claims yet", "Open a found item to claim it.");
         }
     }
 }

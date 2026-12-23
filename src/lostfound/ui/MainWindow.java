@@ -5,10 +5,6 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GraphicsEnvironment;
-import java.awt.Image;
-import java.awt.Rectangle;
-import java.util.Arrays;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
@@ -18,8 +14,10 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
+import lostfound.Accounts;
 import lostfound.Item;
 import lostfound.LostFoundSystem;
+import lostfound.User;
 
 // The window: menu on the left, one screen at a time on the right
 public class MainWindow extends JFrame {
@@ -43,7 +41,7 @@ public class MainWindow extends JFrame {
     private RoundLabel message = new RoundLabel("", Color.WHITE, Theme.NAVY);
     private Timer messageTimer = new Timer(4000, e -> message.setVisible(false));
 
-    public MainWindow(LostFoundSystem system) {
+    public MainWindow(LostFoundSystem system, Accounts accounts) {
         super("SSUET Lost & Found");
         this.system = system;
         dashboardView = new DashboardView(this);
@@ -55,7 +53,10 @@ public class MainWindow extends JFrame {
         addPage(dashboardButton, dashboardView);
         addPage(itemsButton, itemsView);
         addPage(reportButton, reportView);
-        addPage(claimsButton, claimsView);
+        if (system.getUser().isStaff()) {
+            addPage(claimsButton, claimsView);
+        }
+        addAccount(accounts);
 
         message.setFont(Theme.STRONG);
         message.setBorder(new EmptyBorder(9, 20, 9, 20));
@@ -72,13 +73,7 @@ public class MainWindow extends JFrame {
         add(menu, BorderLayout.WEST);
         add(right, BorderLayout.CENTER);
 
-        setIconImages(Arrays.asList(getLogo(16), getLogo(32), getLogo(48)));
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        // Smaller laptops cannot fit the full size
-        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-        setSize(Math.min(1280, screen.width), Math.min(820, screen.height));
-        setMinimumSize(new Dimension(1200, 680));
-        setLocationRelativeTo(null);
+        Theme.setUpWindow(this);
 
         refresh();
         dashboardButton.setSelected(true);
@@ -86,7 +81,7 @@ public class MainWindow extends JFrame {
 
     private void createMenu() {
         JLabel title = Theme.label("Lost & Found", Theme.SUBTITLE, Color.WHITE);
-        title.setIcon(new ImageIcon(getLogo(52)));
+        title.setIcon(new ImageIcon(Theme.getLogo(52)));
         title.setIconTextGap(12);
 
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
@@ -105,9 +100,24 @@ public class MainWindow extends JFrame {
         menu.add(Box.createVerticalStrut(6));
     }
 
-    private Image getLogo(int size) {
-        ImageIcon logo = new ImageIcon(MainWindow.class.getResource("logo.png"));
-        return logo.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
+    // Name and log out button at the bottom of the menu
+    private void addAccount(Accounts accounts) {
+        User user = system.getUser();
+        JLabel name = Theme.label(user.getName(), Theme.STRONG, Color.WHITE);
+        JLabel role = Theme.label(user.isStaff() ? "Staff" : user.getRollNo(), Theme.SMALL, Theme.LIGHT_GREY);
+        name.setBorder(new EmptyBorder(0, 16, 2, 0));
+        role.setBorder(new EmptyBorder(0, 16, 10, 0));
+        name.setMaximumSize(new Dimension(204, 24));
+
+        MenuButton logOutButton = new MenuButton("Log out", "logout");
+        logOutButton.addActionListener(e -> {
+            system.setUser(null);
+            Theme.switchWindow(this, new LoginWindow(system, accounts));
+        });
+        menu.add(Box.createVerticalGlue());
+        menu.add(name);
+        menu.add(role);
+        menu.add(logOutButton);
     }
 
     // Called after every change so all the screens show the new data

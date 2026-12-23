@@ -11,7 +11,7 @@ All four are written by hand in `src/lostfound`, without `java.util` collections
 
 | Structure | File | Used for | Cost |
 | --- | --- | --- | --- |
-| HashMap | `MyHashMap.java` | Search by item ID | O(1) on average |
+| HashMap | `MyHashMap.java` | Search by item ID, and find an account by roll number | O(1) on average |
 | Queue | `MyQueue.java` | Claim requests, earliest first | O(1) add and remove |
 | LinkedList | `MyLinkedList.java` | List of all items | O(1) add, O(n) remove |
 | Stack | `MyStack.java` | Recent items and undo | O(1) push and pop |
@@ -30,15 +30,26 @@ To run the tests after that:
 java -cp out lostfound.SelfTest
 ```
 
+## Accounts
+
+- The first time the app opens, it asks for a staff password and creates the staff account. Staff log in with the word `staff`.
+- Students create their own account with their name, roll number and a password.
+- Students can report items, claim found items and follow their own claims.
+- Staff can also mark items as found, approve or reject claims, and undo the last report.
+- Accounts are saved in `ssuet-lost-found-accounts.txt` in your home folder. The file has a salted hash of each password, never the password itself.
+- To start again, or if the staff password is lost, delete that file. This removes all the accounts.
+
 ## Rules
 
+- A claim always uses the name and roll number of the student who is logged in.
 - Only a found item can be claimed.
 - A student cannot wait twice for the same item.
 - Claims are checked in the order they arrive. The first approved claim gets the item, and the item keeps that student's details.
-- The description of a found item is hidden, so nobody can copy it into a false claim.
+- Students cannot see the description of a found item, so nobody can copy it into a false claim.
 - The last report can be undone, unless the item has a pending claim or was returned.
 
 ## Limits
 
-- Data is not saved. It resets when the app closes.
-- There is no login, so anyone using the app can approve claims.
+- Items and claims are not saved. They reset when the app closes.
+- There is no server, so every computer (and every browser on the website) has its own accounts.
+- The app cannot check that a roll number really belongs to the student who signs up.

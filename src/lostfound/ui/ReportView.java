@@ -43,7 +43,6 @@ class ReportView extends JPanel {
     private Field date = new Field("Date", "Day/month/year", new JTextField(10));
     private Field description = new Field("Description (optional)",
             "Colour, brand, or anything that helps identify it.", new JTextArea(3, 20));
-    private Field reporterName = new Field("Your name", " ", new JTextField(10));
     private Field reporterContact = new Field("Phone or email", " ", new JTextField(10));
     private TagPreview preview = new TagPreview();
 
@@ -102,7 +101,7 @@ class ReportView extends JPanel {
         form.add(Box.createVerticalStrut(10));
         form.add(description);
         form.add(Box.createVerticalStrut(10));
-        form.add(createRow(reporterName, reporterContact));
+        form.add(createRow(reporterContact, Theme.panel(null)));
         form.add(Box.createVerticalStrut(14));
         form.add(buttonPanel);
 
@@ -141,20 +140,19 @@ class ReportView extends JPanel {
         LocalDate day = readDate();
         boolean nameOk = name.isFilled("Enter the item name.");
         boolean locationOk = location.isFilled("Enter where it was lost or found.");
-        boolean reporterOk = reporterName.isFilled("Enter your name.");
         boolean contactOk = reporterContact.isFilled("Enter a phone number or email.");
-        if (day == null || !nameOk || !locationOk || !reporterOk || !contactOk) {
+        if (day == null || !nameOk || !locationOk || !contactOk) {
             return;
         }
 
         Status status = lostButton.isSelected() ? Status.LOST : Status.FOUND;
         Item item = system.reportItem(status, name.getText(), (String) category.getSelectedItem(),
-                description.getText(), location.getText(), day, reporterName.getText(), reporterContact.getText());
+                description.getText(), location.getText(), day,
+                system.getUser().getName(), reporterContact.getText());
 
         name.setText("");
         location.setText("");
         description.setText("");
-        reporterName.setText("");
         reporterContact.setText("");
         date.setText(LocalDate.now().format(DATE_FORMAT));
         window.refresh();

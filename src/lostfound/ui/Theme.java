@@ -9,16 +9,24 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Image;
+import java.awt.Insets;
 import java.awt.LayoutManager;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 import java.awt.font.TextAttribute;
 import java.io.InputStream;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.Collections;
 import javax.swing.Box;
+import javax.swing.ImageIcon;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -142,6 +150,44 @@ class Theme {
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
         return scroll;
+    }
+
+    // Puts the parts under each other, all with the same width
+    static JPanel column(JComponent... parts) {
+        JPanel panel = panel(new GridBagLayout());
+        GridBagConstraints place = new GridBagConstraints();
+        place.gridx = 0;
+        place.weightx = 1;
+        place.fill = GridBagConstraints.HORIZONTAL;
+        place.insets = new Insets(0, 0, 8, 0);
+        for (JComponent part : parts) {
+            panel.add(part, place);
+        }
+        return panel;
+    }
+
+    static Image getLogo(int size) {
+        ImageIcon logo = new ImageIcon(Theme.class.getResource("logo.png"));
+        return logo.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
+    }
+
+    // Icon, size and place of the login window and the main window
+    static void setUpWindow(JFrame window) {
+        window.setIconImages(Arrays.asList(getLogo(16), getLogo(32), getLogo(48)));
+        window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        // Smaller laptops cannot fit the full size
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        window.setSize(Math.min(1280, screen.width), Math.min(820, screen.height));
+        window.setMinimumSize(new Dimension(1200, 680));
+        window.setLocationRelativeTo(null);
+    }
+
+    // Opens the new window in the same place and closes the old one
+    static void switchWindow(JFrame oldWindow, JFrame newWindow) {
+        newWindow.setBounds(oldWindow.getBounds());
+        newWindow.setExtendedState(oldWindow.getExtendedState());
+        newWindow.setVisible(true);
+        oldWindow.dispose();
     }
 
     static void closeOnEscape(JDialog dialog) {

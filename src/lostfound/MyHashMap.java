@@ -1,61 +1,63 @@
 package lostfound;
 
-// Hash map that finds an item by its ID.
-// If two IDs get the same index, they are linked together in a chain.
-public class MyHashMap {
+// Hash map that finds a value by its key. Items are found by ID and accounts by roll number.
+// If two keys get the same index, they are linked together in a chain.
+public class MyHashMap<K, V> {
 
-    private class Node {
-        int id;
-        Item item;
-        Node next;
+    private static class Node<K, V> {
+        K key;
+        V value;
+        Node<K, V> next;
 
-        Node(int id, Item item) {
-            this.id = id;
-            this.item = item;
+        Node(K key, V value) {
+            this.key = key;
+            this.value = value;
         }
     }
 
     // The size never grows. 101 is enough for a few hundred items.
-    private Node[] table = new Node[101];
+    @SuppressWarnings("unchecked")   // Java cannot make an array with types in it
+    private Node<K, V>[] table = new Node[101];
 
-    // abs() is needed because a negative ID would give a negative index
-    private int hash(int id) {
-        return Math.abs(id % table.length);
+    // hashCode() of an ID is the ID itself. For text, Java makes a number from the letters.
+    // abs() is needed because a negative number would give a negative index
+    private int hash(K key) {
+        return Math.abs(key.hashCode() % table.length);
     }
 
-    public void put(int id, Item item) {
-        int index = hash(id);
-        Node current = table[index];
+    public void put(K key, V value) {
+        int index = hash(key);
+        Node<K, V> current = table[index];
         while (current != null) {
-            if (current.id == id) {
-                current.item = item;
+            if (current.key.equals(key)) {
+                current.value = value;
                 return;
             }
             current = current.next;
         }
 
-        Node node = new Node(id, item);
+        Node<K, V> node = new Node<>(key, value);
         node.next = table[index];
         table[index] = node;
     }
 
-    // O(1) on average. Returns null if the ID is not there.
-    public Item get(int id) {
-        Node current = table[hash(id)];
+    // O(1) on average. Returns null if the key is not there.
+    public V get(K key) {
+        Node<K, V> current = table[hash(key)];
         while (current != null) {
-            if (current.id == id) {
-                return current.item;
+            if (current.key.equals(key)) {
+                return current.value;
             }
             current = current.next;
         }
         return null;
     }
 
-    public void remove(int id) {
-        int index = hash(id);
-        Node previous = null;
-        Node current = table[index];
-        while (current != null && current.id != id) {
+    public void remove(K key) {
+        int index = hash(key);
+        Node<K, V> previous = null;
+        Node<K, V> current = table[index];
+        while (current != null && !current.key.equals(key)) {
             previous = current;
             current = current.next;
         }

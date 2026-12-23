@@ -11,6 +11,7 @@ import lostfound.Claim;
 import lostfound.Item;
 import lostfound.LostFoundSystem;
 import lostfound.Status;
+import lostfound.User;
 
 // All items (linked list), search by ID (hash map) and the details of one item
 class ItemsView extends JPanel {
@@ -48,7 +49,9 @@ class ItemsView extends JPanel {
         center.add(listCard, BorderLayout.CENTER);
         center.add(right, BorderLayout.EAST);
 
-        add(Theme.pageTitle("All items", "Select an item to see its details, mark it as found or submit a claim."),
+        add(Theme.pageTitle("All items", window.system.getUser().isStaff()
+                ? "Select an item to see its details or mark it as found."
+                : "Select an item to see its details or claim it."),
                 BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
     }
@@ -126,9 +129,11 @@ class ItemsView extends JPanel {
 
     private void showDetails() {
         Item item = itemList.getSelectedValue();
+        User user = system.getUser();
+        boolean claimed = item != null && system.getClaims().hasClaimFrom(user.getRollNo(), item.getId());
         tagPanel.setVisible(item != null);
-        foundButton.setVisible(item != null && item.getStatus() == Status.LOST);
-        claimButton.setVisible(item != null && item.getStatus() == Status.FOUND);
+        foundButton.setVisible(item != null && item.getStatus() == Status.LOST && user.isStaff());
+        claimButton.setVisible(item != null && item.getStatus() == Status.FOUND && !user.isStaff() && !claimed);
         details.setText("");
         if (item == null) {
             details.addDetail("No item selected", "Pick one from the list.");
@@ -138,11 +143,14 @@ class ItemsView extends JPanel {
         tag.setId(item.getId());
         status.setStatus(item.getStatus());
         details.addTitle(item.getName(), Theme.SUBTITLE);
-        if (item.getStatus() == Status.RETURNED) {
+        if (claimed) {
+            details.addDetail("Your claim", "Waiting in the queue.");
+        }
+        if (item.getStatus() == Status.RETURNED && user.isStaff()) {
             Claim claim = item.getReturnedTo();
             details.addDetail("Returned to", claim.getName() + ", " + claim.getRollNo());
         }
-        if (item.getStatus() == Status.FOUND) {
+        if (item.getStatus() == Status.FOUND && !user.isStaff()) {
             // Otherwise anyone could copy it into a false claim
             details.addDetail("Description", "Hidden. The owner must describe the item in the claim.");
         } else if (!item.getDescription().isEmpty()) {

@@ -12,14 +12,13 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import lostfound.Item;
+import lostfound.User;
 
 // Small window where a student claims an item
 class ClaimDialog extends JDialog {
     private MainWindow window;
     private Item item;
 
-    private Field name = new Field("Your name", " ", new JTextField(10));
-    private Field rollNo = new Field("Roll number", " ", new JTextField(10));
     private Field contact = new Field("Phone or email", " ", new JTextField(10));
     private Field proof = new Field("Proof of ownership",
             "Something only the owner would know, like a mark or what is inside.", new JTextArea(3, 20));
@@ -31,10 +30,6 @@ class ClaimDialog extends JDialog {
 
         JPanel form = Theme.panel(null);
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.add(name);
-        form.add(Box.createVerticalStrut(8));
-        form.add(rollNo);
-        form.add(Box.createVerticalStrut(8));
         form.add(contact);
         form.add(Box.createVerticalStrut(8));
         form.add(proof);
@@ -50,30 +45,29 @@ class ClaimDialog extends JDialog {
         JPanel content = new JPanel(new BorderLayout(0, 16));
         content.setBackground(Color.WHITE);
         content.setBorder(new EmptyBorder(22, 26, 20, 26));
-        content.add(Theme.label("Claim " + item.getName(), Theme.SUBTITLE, Theme.TEXT), BorderLayout.NORTH);
+        User user = window.system.getUser();
+        content.add(Theme.pageTitle("Claim " + item.getName(), "As " + user.getName() + ", " + user.getRollNo()),
+                BorderLayout.NORTH);
         content.add(form, BorderLayout.CENTER);
         content.add(buttons, BorderLayout.SOUTH);
         setContentPane(content);
         Theme.closeOnEscape(this);
         getRootPane().setDefaultButton(submitButton);   // Enter submits the form
-        setSize(new Dimension(520, 575));
+        setSize(new Dimension(520, 440));
         setLocationRelativeTo(window);
     }
 
     private void submit() {
-        boolean nameOk = name.isFilled("Enter your name.");
-        boolean rollNoOk = rollNo.isFilled("Enter your roll number.");
         boolean contactOk = contact.isFilled("Enter a phone number or email.");
         boolean proofOk = proof.isFilled("Describe something that proves it is yours.");
-        if (!nameOk || !rollNoOk || !contactOk || !proofOk) {
+        if (!contactOk || !proofOk) {
             return;
         }
 
         try {
-            window.system.submitClaim(item.getId(), name.getText(), rollNo.getText(),
-                    contact.getText(), proof.getText());
+            window.system.submitClaim(item.getId(), contact.getText(), proof.getText());
         } catch (IllegalStateException e) {
-            rollNo.showError(e.getMessage());
+            proof.showError(e.getMessage());
             return;
         }
         dispose();

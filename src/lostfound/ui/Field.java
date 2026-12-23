@@ -8,7 +8,9 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 
 // Text box with a name above it and a hint below it. Errors are shown in place of the hint.
@@ -31,6 +33,9 @@ class Field extends JPanel {
         if (input instanceof JTextArea) {
             ((JTextArea) input).setLineWrap(true);
             ((JTextArea) input).setWrapStyleWord(true);
+        }
+        if (input instanceof JPasswordField) {
+            ((JPasswordField) input).setEchoChar('\u2022');
         }
         input.addFocusListener(new FocusAdapter() {
             public void focusGained(FocusEvent e) {
@@ -59,6 +64,15 @@ class Field extends JPanel {
 
     String getText() {
         return input.getText().trim();
+    }
+
+    // Spaces at the ends are part of a password, so it is not trimmed
+    String getPassword() {
+        return new String(((JPasswordField) input).getPassword());
+    }
+
+    void focus() {
+        SwingUtilities.invokeLater(() -> input.requestFocusInWindow());
     }
 
     void setText(String text) {
