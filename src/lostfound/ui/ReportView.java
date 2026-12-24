@@ -1,11 +1,8 @@
 package lostfound.ui;
 
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -18,7 +15,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.border.EmptyBorder;
 import lostfound.Item;
 import lostfound.LostFoundSystem;
 import lostfound.Status;
@@ -42,7 +38,7 @@ class ReportView extends JPanel {
     private Field location = new Field("Location", "For example: Library, 2nd floor", locationBox);
     private Field date = new Field("Date", "Day/month/year", new JTextField(10));
     private Field description = new Field("Description (optional)",
-            "Colour, brand, or anything that helps identify it.", new JTextArea(3, 20));
+            "Colour, brand or anything that identifies it.", new JTextArea(3, 20));
     private Field reporterContact = new Field("Phone or email", " ", new JTextField(10));
     private TagPreview preview = new TagPreview();
 
@@ -51,20 +47,16 @@ class ReportView extends JPanel {
         this.window = window;
         this.system = window.system;
         setBackground(Theme.BACKGROUND);
-        setBorder(new EmptyBorder(24, 32, 12, 32));
+        setBorder(Theme.pageBorder());
 
         date.setText(LocalDate.now().format(DATE_FORMAT));
-        KeyAdapter typing = new KeyAdapter() {
-            public void keyReleased(KeyEvent e) {
-                refresh();
-            }
-        };
-        nameBox.addKeyListener(typing);
-        locationBox.addKeyListener(typing);
+        // The text cursor moves with every letter, also with the keyboard of a phone
+        nameBox.addCaretListener(e -> refresh());
+        locationBox.addCaretListener(e -> refresh());
 
-        JPanel center = Theme.panel(new BorderLayout(16, 0));
+        JPanel center = Theme.panel(new BorderLayout(16, 16));
         center.add(createFormCard(), BorderLayout.CENTER);
-        center.add(createTagCard(), BorderLayout.EAST);
+        center.add(createTagCard(), Theme.side());
         add(Theme.pageTitle("Report an item", "Tell us what was lost or found, and where."), BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
     }
@@ -101,25 +93,17 @@ class ReportView extends JPanel {
         form.add(Box.createVerticalStrut(10));
         form.add(description);
         form.add(Box.createVerticalStrut(10));
-        form.add(createRow(reporterContact, Theme.panel(null)));
+        form.add(Theme.phone ? reporterContact : createRow(reporterContact, Theme.panel(null)));
         form.add(Box.createVerticalStrut(14));
         form.add(buttonPanel);
 
-        // A small width, so the form gets narrower with the window. It still stretches to fill the card.
-        JPanel top = new JPanel(new BorderLayout()) {
-            public Dimension getPreferredSize() {
-                return new Dimension(100, super.getPreferredSize().height);
-            }
-        };
-        top.setOpaque(false);
-        top.add(form, BorderLayout.NORTH);
         RoundPanel card = new RoundPanel();
-        card.add(Theme.scroll(top), BorderLayout.CENTER);
+        card.add(Theme.phone ? form : Theme.scrollPage(form), BorderLayout.CENTER);
         return card;
     }
 
     private JPanel createRow(JComponent left, JComponent right) {
-        JPanel row = Theme.panel(new GridLayout(1, 2, 16, 0));
+        JPanel row = Theme.panel(Theme.phone ? new GridLayout(2, 1, 0, 10) : new GridLayout(1, 2, 16, 0));
         row.add(left);
         row.add(right);
         return row;

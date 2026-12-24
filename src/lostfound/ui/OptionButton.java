@@ -13,7 +13,7 @@ class OptionButton extends JToggleButton {
     OptionButton(String text) {
         super(text);
         setFont(Theme.STRONG);
-        setBorder(new EmptyBorder(11, 18, 11, 18));
+        setBorder(Theme.phone ? new EmptyBorder(11, 10, 11, 10) : new EmptyBorder(11, 18, 11, 18));
         setContentAreaFilled(false);
         setFocusPainted(false);
         setCursor(new Cursor(Cursor.HAND_CURSOR));

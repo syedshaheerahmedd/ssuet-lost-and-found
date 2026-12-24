@@ -28,27 +28,23 @@ public class LoginWindow extends JFrame {
         this.accounts = accounts;
 
         right.setBackground(Theme.BACKGROUND);
-        add(createWelcome(), BorderLayout.WEST);
+        add(createWelcome(), Theme.phone ? BorderLayout.NORTH : BorderLayout.WEST);
         add(right, BorderLayout.CENTER);
         Theme.setUpWindow(this);
 
-        if (accounts.hasStaff()) {
-            showLogin();
-        } else {
-            showForm(new SignUpForm(this, true));
-        }
+        showLogin();
     }
 
     private JPanel createWelcome() {
         JPanel text = Theme.panel(null);
         text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
-        addCentered(text, new JLabel(new ImageIcon(Theme.getLogo(132))), 28);
-        addCentered(text, Theme.label("Lost & Found", Theme.TITLE, Color.WHITE), 10);
+        addCentered(text, new JLabel(new ImageIcon(Theme.getLogo(Theme.phone ? 60 : 132))), Theme.phone ? 6 : 28);
+        addCentered(text, Theme.label("Lost & Found", Theme.phone ? Theme.SUBTITLE : Theme.TITLE, Color.WHITE), Theme.phone ? 2 : 10);
         addCentered(text, Theme.label("Report it, find it, claim it.", Theme.BODY, Theme.LIGHT_GREY), 0);
 
         JPanel left = new JPanel(new GridBagLayout());
         left.setBackground(Theme.NAVY);
-        left.setPreferredSize(new Dimension(460, 0));
+        left.setPreferredSize(Theme.phone ? new Dimension(0, 150) : new Dimension(460, 0));
         left.add(text);
         return left;
     }
@@ -64,12 +60,18 @@ public class LoginWindow extends JFrame {
     }
 
     void showSignUp() {
-        showForm(new SignUpForm(this, false));
+        showForm(new SignUpForm(this));
     }
 
     private void showForm(JPanel form) {
         right.removeAll();
-        right.add(form);
+        if (Theme.phone) {
+            right.setLayout(new BorderLayout());
+            right.setBorder(Theme.pageBorder());
+            right.add(Theme.scrollPage(form));
+        } else {
+            right.add(form);
+        }
         right.revalidate();
         right.repaint();
     }

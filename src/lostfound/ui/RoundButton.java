@@ -29,7 +29,8 @@ class RoundButton extends JButton {
         setIconTextGap(8);
         setContentAreaFilled(false);
         setFocusPainted(false);
-        setRequestFocusEnabled(false);   // a click does not show the keyboard border
+        // A click does not show the keyboard border. On a phone it leaves the text box, so the keyboard closes.
+        setRequestFocusEnabled(Theme.phone);
         setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
@@ -57,7 +58,7 @@ class RoundButton extends JButton {
         }
 
         // Shows which button the keyboard is on
-        if (isFocusOwner()) {
+        if (isFocusOwner() && !Theme.phone) {
             g.setColor(color == Color.WHITE ? Theme.BLUE : Theme.YELLOW);
             g2.setStroke(new BasicStroke(2));
             g.drawRoundRect(3, 3, width - 6, height - 6, 8, 8);

@@ -7,7 +7,7 @@ import java.awt.Graphics;
 import javax.swing.JToggleButton;
 import javax.swing.border.EmptyBorder;
 
-// Button in the menu on the left
+// Button in the menu on the left. On a phone the menu is at the bottom, with the icons above the text.
 class MenuButton extends JToggleButton {
     private String icon;
     private HoverFade fade = new HoverFade(this);
@@ -20,6 +20,12 @@ class MenuButton extends JToggleButton {
         setBorder(new EmptyBorder(0, 48, 0, 0));
         setMaximumSize(new Dimension(204, 44));
         setPreferredSize(new Dimension(204, 44));
+        if (Theme.phone) {
+            setFont(Theme.STRONG.deriveFont(12f));
+            setHorizontalAlignment(CENTER);
+            setBorder(new EmptyBorder(30, 0, 6, 0));
+            setPreferredSize(new Dimension(80, 56));
+        }
         setContentAreaFilled(false);
         setFocusPainted(false);
         setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -34,7 +40,7 @@ class MenuButton extends JToggleButton {
         }
 
         g.setColor(isSelected() ? Theme.YELLOW : Theme.LIGHT_GREY);
-        LineIcon.draw(icon, g, 16, 13);
+        LineIcon.draw(icon, g, Theme.phone ? getWidth() / 2 - 9 : 16, Theme.phone ? 8 : 13);
 
         setForeground(isSelected() ? Color.WHITE : Theme.LIGHT_GREY);
         super.paintComponent(g);

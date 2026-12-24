@@ -27,7 +27,26 @@ public class Main {
         }
 
         LostFoundSystem system = new LostFoundSystem();
-        addSampleData(system);
+        File itemFile = new File(System.getProperty("user.home"), "ssuet-lost-found-items.txt");
+        DataFile dataFile = new DataFile(itemFile);
+        if (itemFile.exists()) {
+            try {
+                dataFile.load(system);
+            } catch (IOException | RuntimeException e) {
+                // Stops here, because saving now would replace the student's data
+                JOptionPane.showMessageDialog(null, "Could not read the items in " + itemFile);
+                return;
+            }
+        } else {
+            addSampleData(system);
+        }
+        system.setOnChange(() -> {
+            try {
+                dataFile.save(system);
+            } catch (IOException e) {
+                JOptionPane.showMessageDialog(null, "This change could not be saved. It will be lost when the app closes.");
+            }
+        });
         SwingUtilities.invokeLater(() -> new LoginWindow(system, accounts).setVisible(true));
     }
 

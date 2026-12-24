@@ -7,10 +7,10 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import lostfound.User;
 
-// Card where students and staff log in
+// Card where a student logs in
 class LoginForm extends RoundPanel {
     private LoginWindow window;
-    private Field rollNo = new Field("Roll number", "Staff log in with the word: staff", new JTextField(10));
+    private Field rollNo = new Field("Roll number", "For example: 2024-SE-041", new JTextField(10));
     private Field password = new Field("Password", " ", new JPasswordField(10));
 
     LoginForm(LoginWindow window) {
@@ -19,7 +19,7 @@ class LoginForm extends RoundPanel {
 
         RoundButton loginButton = new RoundButton("Log in", Theme.NAVY);
         loginButton.addActionListener(e -> login());
-        RoundButton signUpButton = new RoundButton("Create a student account", Color.WHITE);
+        RoundButton signUpButton = new RoundButton("Create an account", Color.WHITE);
         signUpButton.addActionListener(e -> window.showSignUp());
 
         add(Theme.pageTitle("Log in", "Use your roll number and password."), BorderLayout.NORTH);

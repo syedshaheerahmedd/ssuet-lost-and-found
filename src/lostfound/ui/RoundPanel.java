@@ -12,7 +12,7 @@ class RoundPanel extends JPanel {
     RoundPanel() {
         super(new BorderLayout(0, 12));
         setOpaque(false);
-        setBorder(new EmptyBorder(20, 22, 20, 22));
+        setBorder(Theme.phone ? new EmptyBorder(16, 16, 16, 16) : new EmptyBorder(20, 22, 20, 22));
     }
 
     protected void paintComponent(Graphics g) {

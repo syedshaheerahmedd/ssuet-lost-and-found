@@ -3,15 +3,14 @@ package lostfound.ui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Rectangle;
 import javax.swing.Box;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import javax.swing.border.EmptyBorder;
 import lostfound.Claim;
 import lostfound.Item;
 import lostfound.LostFoundSystem;
 import lostfound.Status;
-import lostfound.User;
 
 // All items (linked list), search by ID (hash map) and the details of one item
 class ItemsView extends JPanel {
@@ -33,7 +32,7 @@ class ItemsView extends JPanel {
         this.window = window;
         this.system = window.system;
         setBackground(Theme.BACKGROUND);
-        setBorder(new EmptyBorder(24, 32, 12, 32));
+        setBorder(Theme.pageBorder());
 
         itemList.addListSelectionListener(e -> showDetails());
         RoundPanel listCard = new RoundPanel();
@@ -41,17 +40,18 @@ class ItemsView extends JPanel {
         listCard.add(Theme.scroll(itemList), BorderLayout.CENTER);
 
         JPanel right = Theme.panel(new BorderLayout(0, 16));
-        right.setPreferredSize(new Dimension(340, 0));
+        if (!Theme.phone) {
+            right.setPreferredSize(new Dimension(340, 0));
+        }
         right.add(createSearchCard(), BorderLayout.NORTH);
         right.add(createDetailsCard(), BorderLayout.CENTER);
 
-        JPanel center = Theme.panel(new BorderLayout(16, 0));
+        JPanel center = Theme.panel(new BorderLayout(16, 16));
         center.add(listCard, BorderLayout.CENTER);
-        center.add(right, BorderLayout.EAST);
+        // The list can be long, so on a phone the search and the details are above it
+        center.add(right, Theme.phone ? BorderLayout.NORTH : BorderLayout.EAST);
 
-        add(Theme.pageTitle("All items", window.system.getUser().isStaff()
-                ? "Select an item to see its details or mark it as found."
-                : "Select an item to see its details or claim it."),
+        add(Theme.pageTitle("All items", "Select an item to claim it or mark it as found."),
                 BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
     }
@@ -110,7 +110,7 @@ class ItemsView extends JPanel {
 
     void selectItem(Item item) {
         searchField.clearError();
-        itemList.setSelectedValue(item, true);
+        itemList.setSelectedValue(item, !Theme.phone);
     }
 
     private void markFound() {
@@ -123,17 +123,17 @@ class ItemsView extends JPanel {
     void refresh() {
         Item selected = itemList.getSelectedValue();
         itemList.setListData(system.getItems().toArray());
-        itemList.setSelectedValue(selected, true);
+        itemList.setSelectedValue(selected, !Theme.phone);
         showDetails();
     }
 
     private void showDetails() {
         Item item = itemList.getSelectedValue();
-        User user = system.getUser();
-        boolean claimed = item != null && system.getClaims().hasClaimFrom(user.getRollNo(), item.getId());
+        boolean claimed = item != null && system.getClaims().hasClaimFrom(system.getUser().getRollNo(), item.getId());
         tagPanel.setVisible(item != null);
-        foundButton.setVisible(item != null && item.getStatus() == Status.LOST && user.isStaff());
-        claimButton.setVisible(item != null && item.getStatus() == Status.FOUND && !user.isStaff() && !claimed);
+        tagPanel.scrollRectToVisible(new Rectangle(1, 1));   // on a phone, goes up to the details
+        foundButton.setVisible(item != null && item.getStatus() == Status.LOST);
+        claimButton.setVisible(item != null && item.getStatus() == Status.FOUND && !claimed);
         details.setText("");
         if (item == null) {
             details.addDetail("No item selected", "Pick one from the list.");
@@ -146,11 +146,11 @@ class ItemsView extends JPanel {
         if (claimed) {
             details.addDetail("Your claim", "Waiting in the queue.");
         }
-        if (item.getStatus() == Status.RETURNED && user.isStaff()) {
+        if (item.getStatus() == Status.RETURNED) {
             Claim claim = item.getReturnedTo();
             details.addDetail("Returned to", claim.getName() + ", " + claim.getRollNo());
         }
-        if (item.getStatus() == Status.FOUND && !user.isStaff()) {
+        if (item.getStatus() == Status.FOUND) {
             // Otherwise anyone could copy it into a false claim
             details.addDetail("Description", "Hidden. The owner must describe the item in the claim.");
         } else if (!item.getDescription().isEmpty()) {

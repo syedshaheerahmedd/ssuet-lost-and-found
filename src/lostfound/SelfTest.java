@@ -81,9 +81,10 @@ public class SelfTest {
         check("13. Item remembers who got it", item.getReturnedTo().getRollNo().equals("2024-SE-001"));
 
         testAccounts();
+        testDataFile();
 
         if (failed == 0) {
-            System.out.println("All 18 test cases passed.");
+            System.out.println("All 22 test cases passed.");
         } else {
             System.out.println(failed + " test cases FAILED.");
             System.exit(1);
@@ -94,20 +95,18 @@ public class SelfTest {
         File file = File.createTempFile("accounts", ".txt");
         file.deleteOnExit();
         Accounts accounts = new Accounts(file);
-        User staff = accounts.addStaff("Staff", "test-staff-1");
-        User sara = accounts.addStudent("2024-se-001", "Sara", "test-sara-1");
+        User sara = accounts.signUp("2024-se-001", "Sara", "test-sara-1");
 
         Accounts reopened = new Accounts(file);
         String text = String.join("\n", Files.readAllLines(file.toPath()));
         check("14. Accounts are saved without the password", !text.contains("test-sara-1")
-                && reopened.login("2024-SE-001", "test-sara-1") != null
-                && reopened.login("staff", "test-staff-1").isStaff());
-        check("15. Wrong password or roll number is refused", reopened.login("2024-SE-001", "test-staff-1") == null
+                && reopened.login("2024-SE-001", "test-sara-1") != null);
+        check("15. Wrong password or roll number is refused", reopened.login("2024-SE-001", "test-other-1") == null
                 && reopened.login("2024-SE-999", "test-sara-1") == null);
         check("16. Bad or repeated sign-ups are refused",
                 !signUp(accounts, "2024-SE-001", "test-other-1").isEmpty()
                 && !signUp(accounts, "2024-SE-002", "short").isEmpty()
-                && !signUp(accounts, "staff", "test-other-1").isEmpty());
+                && !signUp(accounts, "no-digits", "test-other-1").isEmpty());
 
         LostFoundSystem system = newSystem();
         report(system, Status.FOUND);
@@ -119,31 +118,75 @@ public class SelfTest {
         } catch (IllegalStateException e) {
             refused = true;
         }
-        check("17. A student cannot approve or undo", refused && !undo(system).isEmpty()
+        check("17. A student cannot approve their own claim", refused && system.getClaims().size() == 1
                 && system.findItem(1001).getStatus() == Status.FOUND);
 
         Claim claim = system.getClaims().peek();
-        system.setUser(staff);
+        system.setUser(new User("2024-SE-002", "Usman", "", 0, ""));
         system.processNextClaim(true);
-        check("18. A claim uses the account, and staff can approve it",
+        check("18. A claim uses the account, and another student can approve it",
                 claim.getName().equals("Sara") && claim.getRollNo().equals("2024-SE-001")
                 && system.findItem(1001).getStatus() == Status.RETURNED);
+    }
+
+    static void testDataFile() throws IOException {
+        File file = File.createTempFile("items", ".txt");
+        file.deleteOnExit();
+        DataFile dataFile = new DataFile(file);
+        int[] saves = {0};
+
+        LostFoundSystem system = newSystem();
+        system.setOnChange(() -> saves[0]++);
+        String oddText = "Line 1\nLine 2\twith C:\\new and \u0627\u0631\u062f\u0648";
+        system.reportItem(Status.LOST, "Bag", "Bags", oddText, "Gate", LocalDate.now(), "Ali", "0300");
+        system.markFound(1001);
+        report(system, Status.FOUND);
+        report(system, Status.LOST);
+        system.undoLastReport();
+        claim(system, 1001, "2024-SE-001");
+        claim(system, 1001, "2024-SE-002");
+        claim(system, 1002, "2024-SE-003");
+        system.processNextClaim(true);
+        system.processNextClaim(true);   // the item is already returned, but the claim still leaves the queue
+        check("19. Every change is saved", saves[0] == 10);
+
+        dataFile.save(system);
+        LostFoundSystem loaded = newSystem();
+        dataFile.load(loaded);
+        Item bag = loaded.findItem(1001);
+        check("20. Items and claims are the same after loading", ids(loaded).equals("1001 1002 ")
+                && bag.getDescription().equals(oddText) && bag.getStatus() == Status.RETURNED
+                && bag.getReturnedTo().getRollNo().equals("2024-SE-001")
+                && loaded.getClaims().size() == 1 && loaded.getClaims().peek().getRollNo().equals("2024-SE-003"));
+
+        loaded.processNextClaim(false);
+        check("21. Undo and new IDs still work after loading", loaded.undoLastReport().getId() == 1002
+                && report(loaded, Status.LOST).getId() == 1004);
+
+        boolean refused = false;
+        Files.write(file.toPath(), new byte[0]);
+        try {
+            dataFile.load(newSystem());
+        } catch (IOException e) {
+            refused = true;
+        }
+        check("22. A damaged file is refused", refused);
     }
 
     // Returns the error message, or an empty string if it worked
     static String signUp(Accounts accounts, String rollNo, String password) throws IOException {
         try {
-            accounts.addStudent(rollNo, "Ali", password);
+            accounts.signUp(rollNo, "Ali", password);
             return "";
         } catch (IllegalArgumentException | IllegalStateException e) {
             return e.getMessage();
         }
     }
 
-    // A system with staff logged in
+    // A system with a student logged in
     static LostFoundSystem newSystem() {
         LostFoundSystem system = new LostFoundSystem();
-        system.setUser(new User(Accounts.STAFF_ID, "Staff", true, "", 0, ""));
+        system.setUser(new User("2024-SE-000", "Ali", "", 0, ""));
         return system;
     }
 

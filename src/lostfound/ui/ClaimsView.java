@@ -9,7 +9,6 @@ import javax.swing.Box;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.border.EmptyBorder;
 import lostfound.Claim;
 import lostfound.Item;
 import lostfound.LostFoundSystem;
@@ -35,20 +34,22 @@ class ClaimsView extends JPanel {
         this.window = window;
         this.system = window.system;
         setBackground(Theme.BACKGROUND);
-        setBorder(new EmptyBorder(24, 32, 12, 32));
+        setBorder(Theme.pageBorder());
 
         claimList.setCellRenderer(new ClaimRow());
         claimList.setFixedCellHeight(62);
         claimList.setFixedCellWidth(100);   // the list still stretches to fill the card
         claimList.setFocusable(false);
         RoundPanel queueCard = new RoundPanel();
-        queueCard.setPreferredSize(new Dimension(320, 0));
+        if (!Theme.phone) {
+            queueCard.setPreferredSize(new Dimension(320, 0));
+        }
         queueCard.add(Theme.cardTitle("In the queue", "Queue"), BorderLayout.NORTH);
         queueCard.add(Theme.scroll(claimList), BorderLayout.CENTER);
 
-        JPanel center = Theme.panel(new BorderLayout(16, 0));
+        JPanel center = Theme.panel(new BorderLayout(16, 16));
         center.add(createFrontCard(), BorderLayout.CENTER);
-        center.add(queueCard, BorderLayout.EAST);
+        center.add(queueCard, Theme.side());
         add(Theme.pageTitle("Claims", "The earliest claim is always decided first."), BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
     }
@@ -61,17 +62,25 @@ class ClaimsView extends JPanel {
         top.add(title);
         top.add(Box.createHorizontalStrut(12));
         top.add(tag);
-        top.add(Box.createHorizontalStrut(12));
-        top.add(status);
+        if (!Theme.phone) {
+            top.add(Box.createHorizontalStrut(12));
+            top.add(status);
+        }
 
-        JPanel middle = Theme.panel(new GridLayout(1, 2, 24, 0));
-        middle.add(Theme.scroll(itemDetails));
-        middle.add(Theme.scroll(claimDetails));
+        JPanel middle = Theme.panel(Theme.phone ? new BorderLayout(0, 8) : new GridLayout(1, 2, 24, 0));
+        middle.add(Theme.scroll(itemDetails), BorderLayout.NORTH);
+        middle.add(Theme.scroll(claimDetails), BorderLayout.CENTER);
 
-        JPanel buttons = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        buttons.add(rejectButton);
-        buttons.add(Box.createHorizontalStrut(10));
-        buttons.add(approveButton);
+        JPanel buttons = Theme.panel(new BorderLayout(0, 8));
+        if (Theme.phone) {
+            buttons.add(approveButton, BorderLayout.NORTH);
+            buttons.add(rejectButton, BorderLayout.SOUTH);
+        } else {
+            buttons.setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
+            buttons.add(rejectButton);
+            buttons.add(Box.createHorizontalStrut(10));
+            buttons.add(approveButton);
+        }
         JPanel bottom = Theme.panel(new BorderLayout(0, 12));
         bottom.add(advice, BorderLayout.NORTH);
         bottom.add(buttons, BorderLayout.CENTER);
@@ -130,9 +139,12 @@ class ClaimsView extends JPanel {
 
         if (item.getStatus() == Status.RETURNED) {
             approveButton.setVisible(false);
-            advice.setText("This item was already returned, so this claim can only be rejected.");
+            advice.setText("This item is already returned, so reject this.");
+        } else if (system.isMine(claim)) {
+            approveButton.setVisible(false);
+            advice.setText("Another student must approve your claim.");
         } else {
-            advice.setText("Approve only if the proof matches the item. This cannot be undone.");
+            advice.setText("Check the proof first. This cannot be undone.");
         }
     }
 }

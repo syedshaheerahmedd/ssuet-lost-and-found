@@ -9,6 +9,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.ListCellRenderer;
+import javax.swing.border.EmptyBorder;
 import lostfound.Item;
 
 // One row in a list of items
@@ -23,18 +24,26 @@ class ItemRow extends JPanel implements ListCellRenderer<Item> {
         super(new BorderLayout(16, 0));
         setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE),
-                BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+                Theme.phone ? new EmptyBorder(10, 4, 10, 4) : new EmptyBorder(10, 12, 10, 12)));
 
-        JPanel middle = Theme.panel(new GridLayout(2, 1));
+        JPanel middle = Theme.panel(new GridLayout(0, 1));
         middle.add(name);
         middle.add(place);
-        JPanel right = Theme.panel(new BorderLayout(20, 0));
-        right.add(date, BorderLayout.CENTER);
-        right.add(status, BorderLayout.EAST);
-
-        add(tag, BorderLayout.WEST);
         add(middle, BorderLayout.CENTER);
-        add(right, BorderLayout.EAST);
+
+        if (Theme.phone) {
+            middle.add(date);
+            JPanel left = Theme.panel(new BorderLayout());
+            left.add(tag, BorderLayout.NORTH);
+            left.add(status, BorderLayout.SOUTH);
+            add(left, BorderLayout.WEST);
+        } else {
+            JPanel right = Theme.panel(new BorderLayout(20, 0));
+            right.add(date, BorderLayout.CENTER);
+            right.add(status, BorderLayout.EAST);
+            add(tag, BorderLayout.WEST);
+            add(right, BorderLayout.EAST);
+        }
     }
 
     public Component getListCellRendererComponent(JList<? extends Item> list, Item item, int index,

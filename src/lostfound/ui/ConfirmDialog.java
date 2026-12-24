@@ -35,7 +35,7 @@ class ConfirmDialog extends JDialog {
         setContentPane(content);
         Theme.closeOnEscape(this);
         pack();
-        setSize(Math.max(getWidth(), 440), getHeight() + 16);
+        setSize(Math.min(440, window.getWidth() - 16), getHeight() + 16);
         setLocationRelativeTo(window);
     }
 

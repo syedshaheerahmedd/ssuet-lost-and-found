@@ -31,6 +31,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
+import javax.swing.border.EmptyBorder;
 import lostfound.Status;
 
 // Colours, fonts and small helper methods used by all the screens
@@ -57,6 +58,9 @@ class Theme {
 
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy");
 
+    // On a phone the parts of a page are under each other instead of side by side
+    static boolean phone = getScreen().width < 1000;
+
     // The font files come with the app, so the text looks the same on every computer
     private static final Font REGULAR = loadFont("PublicSans-Regular.ttf");
     private static final Font SEMI_BOLD = loadFont("PublicSans-SemiBold.ttf");
@@ -68,8 +72,12 @@ class Theme {
     static final Font STRONG = SEMI_BOLD.deriveFont(14f);
     static final Font HEADING = SEMI_BOLD.deriveFont(16f);
     static final Font SUBTITLE = BOLD.deriveFont(20f);
-    static final Font TITLE = BOLD.deriveFont(28f);
+    static final Font TITLE = BOLD.deriveFont(phone ? 24f : 28f);
     static final Font NUMBER = BOLD.deriveFont(36f);
+
+    private static Rectangle getScreen() {
+        return GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+    }
 
     private static Font loadFont(String fileName) {
         try (InputStream file = Theme.class.getResourceAsStream(fileName)) {
@@ -139,10 +147,41 @@ class Theme {
         return panel;
     }
 
-    static JScrollPane scroll(JComponent content) {
+    // Space around a page. The right side is small on a phone because the scroll bar is there.
+    static EmptyBorder pageBorder() {
+        return phone ? new EmptyBorder(16, 12, 12, 2) : new EmptyBorder(24, 32, 12, 32);
+    }
+
+    // For the second part of a page: on the right, or below the first part on a phone
+    static String side() {
+        return phone ? BorderLayout.SOUTH : BorderLayout.EAST;
+    }
+
+    // Scroll bar for one part of a page. On a phone the whole page scrolls instead.
+    static JComponent scroll(JComponent content) {
+        return phone ? content : createScroll(content);
+    }
+
+    // The content gets narrower with the window, so it only scrolls up and down
+    static JComponent scrollPage(JComponent content) {
+        JPanel top = new JPanel(new BorderLayout()) {
+            public Dimension getPreferredSize() {
+                return new Dimension(100, super.getPreferredSize().height);
+            }
+        };
+        top.setOpaque(false);
+        top.add(content, BorderLayout.NORTH);
+        JScrollPane scroll = createScroll(top);
+        if (phone) {
+            scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);   // keeps the same width
+        }
+        return scroll;
+    }
+
+    private static JScrollPane createScroll(JComponent content) {
         JScrollPane scroll = new JScrollPane(content);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getVerticalScrollBar().setUnitIncrement(phone ? 4 : 16);   // small steps follow the finger
         scroll.getVerticalScrollBar().setUI(new SlimScrollBar());
         scroll.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
         scroll.getVerticalScrollBar().setOpaque(false);
@@ -176,9 +215,13 @@ class Theme {
         window.setIconImages(Arrays.asList(getLogo(16), getLogo(32), getLogo(48)));
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         // Smaller laptops cannot fit the full size
-        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        Rectangle screen = getScreen();
         window.setSize(Math.min(1280, screen.width), Math.min(820, screen.height));
-        window.setMinimumSize(new Dimension(1200, 680));
+        if (phone) {
+            window.setExtendedState(JFrame.MAXIMIZED_BOTH);   // also fits after turning the phone
+        } else {
+            window.setMinimumSize(new Dimension(1200, 680));
+        }
         window.setLocationRelativeTo(null);
     }
 

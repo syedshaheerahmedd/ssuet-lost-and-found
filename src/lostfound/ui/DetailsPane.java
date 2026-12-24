@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.Font;
 import javax.swing.JTextPane;
 import javax.swing.text.BadLocationException;
+import javax.swing.text.DefaultCaret;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 
@@ -14,6 +15,8 @@ class DetailsPane extends JTextPane {
         setEditable(false);
         setOpaque(false);
         setBorder(null);
+        // New text does not scroll the page
+        ((DefaultCaret) getCaret()).setUpdatePolicy(DefaultCaret.NEVER_UPDATE);
     }
 
     void addTitle(String title, Font font) {
@@ -41,6 +44,5 @@ class DetailsPane extends JTextPane {
         } catch (BadLocationException e) {
             System.out.println("Could not show the text: " + e.getMessage());
         }
-        setCaretPosition(0);   // stay scrolled to the top
     }
 }

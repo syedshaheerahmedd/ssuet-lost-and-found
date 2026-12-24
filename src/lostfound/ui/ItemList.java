@@ -1,6 +1,7 @@
 package lostfound.ui;
 
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.event.MouseAdapter;
@@ -14,7 +15,7 @@ class ItemList extends JList<Item> {
 
     ItemList() {
         setCellRenderer(new ItemRow());
-        setFixedCellHeight(66);
+        setFixedCellHeight(Theme.phone ? 84 : 66);
         setFixedCellWidth(100);   // the list still stretches to fill the card
         MouseAdapter mouse = new MouseAdapter() {
             public void mouseMoved(MouseEvent e) {
@@ -27,6 +28,11 @@ class ItemList extends JList<Item> {
         };
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
+    }
+
+    // Leaves room for the text of an empty list
+    public Dimension getPreferredSize() {
+        return new Dimension(100, Math.max(44, super.getPreferredSize().height));
     }
 
     protected void paintComponent(Graphics g) {

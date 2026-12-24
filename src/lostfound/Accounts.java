@@ -11,9 +11,8 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
-// All the accounts. They are saved in a text file, one account on each line.
+// All the student accounts. They are saved in a text file, one account on each line.
 public class Accounts {
-    public static final String STAFF_ID = "STAFF";
     private static final int MIN_ROUNDS = 1000;
     private static final int HASH_TIME = 300;   // milliseconds
 
@@ -24,32 +23,18 @@ public class Accounts {
         this.file = file;
         for (String line : readLines()) {
             String[] parts = line.split("\t");
-            if (parts.length == 6) {
-                boolean staff = parts[2].equals("staff");
-                users.put(parts[0], new User(parts[0], parts[1], staff, parts[3],
-                        Integer.parseInt(parts[4]), parts[5]));
+            if (parts.length == 5) {
+                users.put(parts[0], new User(parts[0], parts[1], parts[2],
+                        Integer.parseInt(parts[3]), parts[4]));
             }
         }
     }
 
-    // The staff account is made the first time the app is opened
-    public boolean hasStaff() {
-        return users.get(STAFF_ID) != null;
-    }
-
-    public User addStaff(String name, String password) throws IOException {
-        return add(STAFF_ID, name, true, password);
-    }
-
-    public User addStudent(String rollNo, String name, String password) throws IOException {
+    public User signUp(String rollNo, String name, String password) throws IOException {
         rollNo = rollNo.trim().toUpperCase();
         if (!rollNo.matches("[A-Z0-9-]{5,20}") || !rollNo.matches(".*[0-9].*")) {
-            throw new IllegalArgumentException("Use letters, numbers and dashes, like 2024-SE-041.");
+            throw new IllegalArgumentException("Use letters, numbers and dashes only.");
         }
-        return add(rollNo, name, false, password);
-    }
-
-    private User add(String id, String name, boolean staff, String password) throws IOException {
         name = name.trim().replace('\t', ' ');
         if (name.isEmpty()) {
             throw new IllegalArgumentException("Name cannot be blank.");
@@ -57,7 +42,7 @@ public class Accounts {
         if (password.length() < 8) {
             throw new IllegalArgumentException("Use at least 8 characters.");
         }
-        if (users.get(id) != null) {
+        if (users.get(rollNo) != null) {
             throw new IllegalStateException("This roll number already has an account.");
         }
 
@@ -66,14 +51,13 @@ public class Accounts {
         new SecureRandom().nextBytes(saltBytes);
         String salt = Base64.getEncoder().encodeToString(saltBytes);
         int rounds = countRounds();
-        User user = new User(id, name, staff, salt, rounds, hash(password, salt, rounds));
+        User user = new User(rollNo, name, salt, rounds, hash(password, salt, rounds));
 
         // Writes the whole file again, because the browser version cannot add to the end of a file
         List<String> lines = readLines();
-        lines.add(id + "\t" + name + "\t" + (staff ? "staff" : "student") + "\t"
-                + salt + "\t" + rounds + "\t" + user.getHash());
+        lines.add(rollNo + "\t" + name + "\t" + salt + "\t" + rounds + "\t" + user.getHash());
         Files.write(file.toPath(), lines);
-        users.put(id, user);
+        users.put(rollNo, user);
         return user;
     }
 

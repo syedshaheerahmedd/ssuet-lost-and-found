@@ -4,8 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
@@ -47,12 +45,10 @@ class Field extends JPanel {
             }
         });
 
-        input.addKeyListener(new KeyAdapter() {
-            public void keyTyped(KeyEvent e) {
-                // Enter does not change the text, so the error stays
-                if (hasError && e.getKeyChar() != KeyEvent.VK_ENTER) {
-                    clearError();
-                }
+        // The text cursor moves with every letter, also with the keyboard of a phone
+        input.addCaretListener(e -> {
+            if (hasError) {
+                clearError();
             }
         });
 

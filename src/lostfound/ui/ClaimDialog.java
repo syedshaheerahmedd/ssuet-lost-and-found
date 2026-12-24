@@ -21,7 +21,7 @@ class ClaimDialog extends JDialog {
 
     private Field contact = new Field("Phone or email", " ", new JTextField(10));
     private Field proof = new Field("Proof of ownership",
-            "Something only the owner would know, like a mark or what is inside.", new JTextArea(3, 20));
+            "For example: a mark on it, or what is inside.", new JTextArea(3, 20));
 
     ClaimDialog(MainWindow window, Item item) {
         super(window, "Claim item " + item.getId(), true);
@@ -53,7 +53,7 @@ class ClaimDialog extends JDialog {
         setContentPane(content);
         Theme.closeOnEscape(this);
         getRootPane().setDefaultButton(submitButton);   // Enter submits the form
-        setSize(new Dimension(520, 440));
+        setSize(new Dimension(Math.min(520, window.getWidth() - 16), 440));
         setLocationRelativeTo(window);
     }
 
