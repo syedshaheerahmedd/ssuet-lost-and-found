@@ -24,7 +24,7 @@ class MenuButton extends JToggleButton {
             setFont(Theme.STRONG.deriveFont(12f));
             setHorizontalAlignment(CENTER);
             setBorder(new EmptyBorder(30, 0, 6, 0));
-            setPreferredSize(new Dimension(80, 56));
+            setPreferredSize(new Dimension(64, 56));
         }
         setContentAreaFilled(false);
         setFocusPainted(false);

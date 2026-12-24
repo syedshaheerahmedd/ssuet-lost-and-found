@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -12,6 +11,7 @@ import javax.swing.ButtonGroup;
 import javax.swing.ImageIcon;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -19,6 +19,7 @@ import javax.swing.border.EmptyBorder;
 import lostfound.Accounts;
 import lostfound.Item;
 import lostfound.LostFoundSystem;
+import lostfound.Status;
 import lostfound.User;
 
 // The window: menu on the left (at the bottom on a phone), and one screen at a time
@@ -30,15 +31,19 @@ public class MainWindow extends JFrame {
     private JPanel menu = new JPanel();
     private ButtonGroup menuGroup = new ButtonGroup();
 
-    private MenuButton dashboardButton = new MenuButton("Dashboard", "home");
-    private MenuButton itemsButton = new MenuButton("All items", "list");
+    private MenuButton dashboardButton = new MenuButton(Theme.phone ? "Home" : "Dashboard", "home");
+    private MenuButton itemsButton = new MenuButton(Theme.phone ? "Items" : "All items", "list");
     private MenuButton reportButton = new MenuButton(Theme.phone ? "Report" : "Report an item", "plus");
     private MenuButton claimsButton = new MenuButton("Claims", "person");
+    private MenuButton activityButton = new MenuButton(Theme.phone ? "Activity" : "My activity", "clock");
+    private MenuButton structuresButton = new MenuButton("How it works", "tree");
 
     private DashboardView dashboardView;
     private ItemsView itemsView;
     private ReportView reportView;
     private ClaimsView claimsView;
+    private ActivityView activityView;
+    private StructuresView structuresView;
 
     private RoundLabel message = new RoundLabel("", Color.WHITE, Theme.NAVY);
     private Timer messageTimer = new Timer(4000, e -> message.setVisible(false));
@@ -50,35 +55,31 @@ public class MainWindow extends JFrame {
         itemsView = new ItemsView(this);
         reportView = new ReportView(this);
         claimsView = new ClaimsView(this);
+        activityView = new ActivityView(this);
+        structuresView = new StructuresView(this);
 
         createMenu();
         addPage(dashboardButton, dashboardView);
         addPage(itemsButton, itemsView);
         addPage(reportButton, reportView);
         addPage(claimsButton, claimsView);
+        addPage(activityButton, activityView);
+        addPage(structuresButton, structuresView);
         addAccount(accounts);
 
         message.setFont(Theme.STRONG);
         message.setBorder(new EmptyBorder(9, 20, 9, 20));
         message.setVisible(false);
         messageTimer.setRepeats(false);
-        JPanel messageBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 32, 0));
-        messageBar.setBackground(Theme.BACKGROUND);
         if (Theme.phone) {
-            message.setFont(Theme.SMALL);
-            messageBar.setLayout(new BorderLayout());
-            messageBar.setBorder(new EmptyBorder(0, 12, 8, 12));
-        } else {
-            messageBar.setPreferredSize(new Dimension(0, 48));
+            message.setFont(Theme.STRONG.deriveFont(13f));
+            message.setBorder(new EmptyBorder(9, 12, 9, 12));
         }
-        messageBar.add(message);
+        getLayeredPane().add(message, JLayeredPane.POPUP_LAYER);   // over the page, so it needs no room of its own
 
         pages.setBackground(Theme.BACKGROUND);
-        JPanel right = new JPanel(new BorderLayout());
-        right.add(pages, BorderLayout.CENTER);
-        right.add(messageBar, BorderLayout.SOUTH);
         add(menu, Theme.phone ? BorderLayout.SOUTH : BorderLayout.WEST);
-        add(right, BorderLayout.CENTER);
+        add(pages, BorderLayout.CENTER);
 
         Theme.setUpWindow(this);
 
@@ -90,7 +91,7 @@ public class MainWindow extends JFrame {
     private void createMenu() {
         menu.setBackground(Theme.NAVY);
         if (Theme.phone) {
-            menu.setLayout(new GridLayout(1, 4));
+            menu.setLayout(new GridLayout(1, 5));
             menu.setBorder(new EmptyBorder(4, 4, 4, 4));
             return;
         }
@@ -111,6 +112,9 @@ public class MainWindow extends JFrame {
         // Waits until the text box of the old page is left
         button.addActionListener(e -> SwingUtilities.invokeLater(() -> cardLayout.show(pages, name)));
         menuGroup.add(button);
+        if (Theme.phone && button == structuresButton) {
+            return;   // no room in the menu, so the first page has a button for it
+        }
         menu.add(button);
         if (!Theme.phone) {
             menu.add(Box.createVerticalStrut(6));
@@ -161,13 +165,29 @@ public class MainWindow extends JFrame {
         itemsView.refresh();
         reportView.refresh();
         claimsView.refresh();
-        int waiting = system.getClaims().size();
+        activityView.refresh();
+        structuresView.refresh();
+        int waiting = system.getClaimsToDecide().size();
         claimsButton.setText(waiting == 0 ? "Claims" : "Claims (" + waiting + ")");
     }
 
     void openItem(Item item) {
         itemsView.selectItem(item);
         itemsButton.doClick();
+    }
+
+    void openItems(Status status) {
+        itemsView.showStatus(status);
+        itemsButton.doClick();
+    }
+
+    void openReport(Status status) {
+        reportButton.doClick();
+        reportView.setStatus(status);   // after opening the page, because a hidden text box cannot get the cursor
+    }
+
+    void openStructures() {
+        structuresButton.doClick();
     }
 
     void openClaims() {
@@ -177,6 +197,12 @@ public class MainWindow extends JFrame {
     void showMessage(String text) {
         message.setText(text);
         message.setBackground(Theme.NAVY);
+        // Next to the title of the page, or above the menu on a phone
+        Dimension size = message.getPreferredSize();
+        int width = Math.min(size.width, pages.getWidth() - 16);
+        int x = pages.getX() + pages.getWidth() - width;
+        int y = pages.getY() + pages.getHeight() - size.height;
+        message.setBounds(Theme.phone ? x / 2 : x - 32, Theme.phone ? y - 12 : 28, width, size.height);
         message.setVisible(true);
         messageTimer.restart();
     }

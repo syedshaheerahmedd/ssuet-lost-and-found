@@ -53,22 +53,11 @@ public class MyQueue {
         return size;
     }
 
-    public boolean hasClaimFor(int itemId) {
+    // True if this student is already waiting in this queue
+    public boolean hasClaimFrom(String rollNo) {
         Node current = front;
         while (current != null) {
-            if (current.claim.getItemId() == itemId) {
-                return true;
-            }
-            current = current.next;
-        }
-        return false;
-    }
-
-    // True if this student is already waiting for this item
-    public boolean hasClaimFrom(String rollNo, int itemId) {
-        Node current = front;
-        while (current != null) {
-            if (current.claim.getItemId() == itemId && current.claim.getRollNo().equalsIgnoreCase(rollNo)) {
+            if (current.claim.getRollNo().equalsIgnoreCase(rollNo)) {
                 return true;
             }
             current = current.next;

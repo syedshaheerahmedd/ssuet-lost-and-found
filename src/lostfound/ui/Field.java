@@ -2,13 +2,16 @@ package lostfound.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
+import javax.swing.border.EmptyBorder;
 import javax.swing.text.JTextComponent;
 
 // Text box with a name above it and a hint below it. Errors are shown in place of the hint.
@@ -32,8 +35,10 @@ class Field extends JPanel {
             ((JTextArea) input).setLineWrap(true);
             ((JTextArea) input).setWrapStyleWord(true);
         }
+        JPanel top = Theme.panel(new BorderLayout());
+        top.add(nameLabel, BorderLayout.WEST);
         if (input instanceof JPasswordField) {
-            ((JPasswordField) input).setEchoChar('\u2022');
+            top.add(createShowButton((JPasswordField) input), BorderLayout.EAST);
         }
         input.addFocusListener(new FocusAdapter() {
             public void focusGained(FocusEvent e) {
@@ -52,10 +57,28 @@ class Field extends JPanel {
             }
         });
 
-        add(nameLabel, BorderLayout.NORTH);
+        add(top, BorderLayout.NORTH);
         add(input, BorderLayout.CENTER);
         add(note, BorderLayout.SOUTH);
         clearError();
+    }
+
+    // Shows or hides the letters of a password
+    private JButton createShowButton(JPasswordField password) {
+        password.setEchoChar('\u2022');
+        JButton button = new JButton("Show");
+        button.setFont(Theme.STRONG.deriveFont(13f));
+        button.setForeground(Theme.BLUE);
+        button.setBorder(new EmptyBorder(0, 12, 0, 2));
+        button.setContentAreaFilled(false);
+        button.setRequestFocusEnabled(false);
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.addActionListener(e -> {
+            boolean hidden = password.getEchoChar() != 0;
+            password.setEchoChar(hidden ? 0 : '\u2022');
+            button.setText(hidden ? "Hide" : "Show");
+        });
+        return button;
     }
 
     String getText() {
@@ -65,6 +88,13 @@ class Field extends JPanel {
     // Spaces at the ends are part of a password, so it is not trimmed
     String getPassword() {
         return new String(((JPasswordField) input).getPassword());
+    }
+
+    void setHint(String hint) {
+        this.hint = hint;
+        if (!hasError) {
+            clearError();
+        }
     }
 
     void focus() {

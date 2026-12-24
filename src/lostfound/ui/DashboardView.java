@@ -3,32 +3,27 @@ package lostfound.ui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.border.EmptyBorder;
 import lostfound.Claim;
 import lostfound.Item;
 import lostfound.LostFoundSystem;
 import lostfound.Status;
 
-// First screen: counts, newest reports (stack) and the next claim (queue)
+// First screen: the two things students come for, then what is new for them
 class DashboardView extends JPanel {
     private MainWindow window;
     private LostFoundSystem system;
 
-    private JLabel lostCount = Theme.label("0", Theme.NUMBER, Theme.TEXT);
-    private JLabel foundCount = Theme.label("0", Theme.NUMBER, Theme.TEXT);
-    private JLabel returnedCount = Theme.label("0", Theme.NUMBER, Theme.TEXT);
-    private JLabel claimCount = Theme.label("0", Theme.NUMBER, Theme.TEXT);
-    private ItemList recentList = new ItemList();
-    private TagLabel claimTag = new TagLabel(88, 36);
-    private DetailsPane claimDetails = new DetailsPane();
-    private RoundButton reviewButton = new RoundButton("Review claim", "person", Theme.NAVY);
+    private JPanel counts = new RoundPanel();
+    private ItemList recentList = new ItemList("No items yet. Reported items will show here.");
+    private TagLabel claimTag = new TagLabel(60, 25);
+    private JLabel claimItem = Theme.label("", Theme.STRONG, Theme.TEXT);
+    private JLabel claimStudent = Theme.label("", Theme.SMALL, Theme.GREY);
+    private RoundButton reviewButton = new RoundButton("Review", Theme.NAVY);
+    private MatchList matches;
 
     DashboardView(MainWindow window) {
         super(new BorderLayout(0, 24));
@@ -37,45 +32,83 @@ class DashboardView extends JPanel {
         setBackground(Theme.BACKGROUND);
         setBorder(Theme.pageBorder());
 
-        JPanel counts = Theme.panel(Theme.phone ? new GridLayout(2, 2, 12, 12) : new GridLayout(1, 4, 16, 0));
-        counts.add(createCountCard("Lost", lostCount));
-        counts.add(createCountCard("Found", foundCount));
-        counts.add(createCountCard("Returned", returnedCount));
-        counts.add(createCountCard("Pending claims", claimCount));
+        CardButton lost = createAction("I lost something", "See likely matches at once", "search",
+                Theme.TAG, Theme.TAG_HOVER, Theme.TAG_TEXT, Theme.TAG_TEXT);
+        lost.addActionListener(e -> window.openReport(Status.LOST));
+        CardButton found = createAction("I found something", "Help it get back to its owner", "check",
+                Theme.NAVY, Theme.LIGHT_NAVY, Color.WHITE, Theme.LIGHT_GREY);
+        found.addActionListener(e -> window.openReport(Status.FOUND));
+
+        counts.setLayout(new GridLayout(1, 3, 4, 0));
+        counts.setBorder(new EmptyBorder(6, 6, 6, 6));
+        JPanel top = Theme.panel(Theme.phone ? new GridLayout(3, 1, 0, 12) : new GridLayout(1, 3, 16, 0));
+        top.add(lost);
+        top.add(found);
+        top.add(counts);
+
+        matches = new MatchList("When an item looks like one of your reports, it shows here.", window::openItem);
+        RoundPanel matchCard = new RoundPanel();
+        matchCard.add(Theme.cardTitle("Matches for you", "Heap"), BorderLayout.NORTH);
+        matchCard.add(Theme.phone ? matches : Theme.scrollPage(matches), BorderLayout.CENTER);
+
+        JPanel side = Theme.panel(new BorderLayout(0, 16));
+        if (!Theme.phone) {
+            side.setPreferredSize(new Dimension(360, 0));
+        }
+        side.add(createClaimCard(), BorderLayout.NORTH);
+        side.add(matchCard, BorderLayout.CENTER);
 
         JPanel center = Theme.panel(new BorderLayout(16, 16));
-        center.add(counts, BorderLayout.NORTH);
-        center.add(createRecentCard(), BorderLayout.CENTER);
-        center.add(createClaimCard(), Theme.side());
+        center.add(top, BorderLayout.NORTH);
+        center.add(createRecentCard(), Theme.phone ? BorderLayout.SOUTH : BorderLayout.CENTER);
+        center.add(side, Theme.phone ? BorderLayout.CENTER : BorderLayout.EAST);
 
-        add(Theme.pageTitle("Dashboard", "What has been reported, and which claim is next."), BorderLayout.NORTH);
+        String name = system.getUser().getName().split(" ")[0];
+        add(Theme.pageTitle("Hello, " + name.substring(0, 1).toUpperCase() + name.substring(1), "Lost or found something on campus? Start here."),
+                BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
+        if (Theme.phone) {
+            // The menu on a phone has no room for this page
+            RoundButton structures = new RoundButton("How it works", "tree", Color.WHITE);
+            structures.addActionListener(e -> window.openStructures());
+            add(structures, BorderLayout.SOUTH);
+        }
     }
 
-    private JPanel createCountCard(String name, JLabel count) {
-        RoundPanel card = new RoundPanel();
-        card.add(Theme.label(name, Theme.BODY, Theme.GREY), BorderLayout.NORTH);
-        card.add(count, BorderLayout.CENTER);
+    private CardButton createAction(String title, String text, String icon, Color color, Color hover,
+                                    Color titleColor, Color textColor) {
+        CardButton card = new CardButton(title, color, hover);
+        card.setBorder(new EmptyBorder(14, 20, 14, 18));
+        ((BorderLayout) card.getLayout()).setHgap(16);
+        JPanel texts = Theme.panel(new GridLayout(2, 1, 0, 2));
+        texts.add(Theme.label(title, Theme.HEADING, titleColor));
+        texts.add(Theme.label(text, Theme.SMALL, textColor));
+        JLabel left = Theme.label("", Theme.BODY, titleColor);
+        left.setIcon(new LineIcon(icon));
+        JLabel right = Theme.label("", Theme.BODY, textColor);
+        right.setIcon(new LineIcon("arrow"));
+        card.add(left, BorderLayout.WEST);
+        card.add(texts, BorderLayout.CENTER);
+        card.add(right, BorderLayout.EAST);
         return card;
     }
 
-    private JPanel createRecentCard() {
-        // Open an item by clicking it or pressing Enter
-        recentList.addMouseListener(new MouseAdapter() {
-            public void mouseClicked(MouseEvent e) {
-                if (recentList.rowAt(e.getPoint()) >= 0) {
-                    window.openItem(recentList.getSelectedValue());
-                }
-            }
-        });
-        recentList.addKeyListener(new KeyAdapter() {
-            public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ENTER && recentList.getSelectedValue() != null) {
-                    window.openItem(recentList.getSelectedValue());
-                }
-            }
-        });
+    // A click shows the items with this status
+    private void addCount(Status status) {
+        int count = system.countItems(status);
+        CardButton button = new CardButton(count + " " + status, Color.WHITE, Theme.BACKGROUND);
+        JLabel number = Theme.label("" + count, Theme.TITLE, Theme.textColor(status));
+        JLabel name = Theme.label(status.toString(), Theme.SMALL, Theme.GREY);
+        number.setHorizontalAlignment(JLabel.CENTER);
+        name.setHorizontalAlignment(JLabel.CENTER);
+        button.add(number, BorderLayout.CENTER);
+        button.add(name, BorderLayout.SOUTH);
+        button.addActionListener(e -> window.openItems(status));
+        counts.add(button);
+    }
 
+    private JPanel createRecentCard() {
+        recentList.openWith(window::openItem);
         RoundButton undoButton = new RoundButton(Theme.phone ? "Undo" : "Undo last report", "undo", Color.WHITE);
         undoButton.addActionListener(e -> undo());
 
@@ -91,20 +124,20 @@ class DashboardView extends JPanel {
 
     private JPanel createClaimCard() {
         reviewButton.addActionListener(e -> window.openClaims());
+        JPanel top = Theme.panel(new BorderLayout());
+        top.add(Theme.cardTitle("Next claim", "Queue"), BorderLayout.WEST);
+        top.add(reviewButton, BorderLayout.EAST);
 
-        JPanel tagPanel = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        tagPanel.add(claimTag);
-        JPanel middle = Theme.panel(new BorderLayout(0, 12));
-        middle.add(tagPanel, BorderLayout.NORTH);
-        middle.add(Theme.scroll(claimDetails), BorderLayout.CENTER);
+        JPanel text = Theme.panel(new GridLayout(2, 1));
+        text.add(claimItem);
+        text.add(claimStudent);
+        JPanel claim = Theme.panel(new BorderLayout(12, 0));
+        claim.add(claimTag, BorderLayout.WEST);
+        claim.add(text, BorderLayout.CENTER);
 
         RoundPanel card = new RoundPanel();
-        if (!Theme.phone) {
-            card.setPreferredSize(new Dimension(320, 0));
-        }
-        card.add(Theme.cardTitle("Next claim", "Queue"), BorderLayout.NORTH);
-        card.add(middle, BorderLayout.CENTER);
-        card.add(reviewButton, BorderLayout.SOUTH);
+        card.add(top, BorderLayout.NORTH);
+        card.add(claim, BorderLayout.CENTER);
         return card;
     }
 
@@ -114,8 +147,8 @@ class DashboardView extends JPanel {
             window.showError("Nothing to undo.");
             return;
         }
-        String text = "Item " + last.getId() + " will be removed for good.";
-        if (!ConfirmDialog.ask(window, "Undo last report?", text, "Remove item")) {
+        String text = last.getName() + " (" + last.getId() + ") will be removed for good.";
+        if (!ConfirmDialog.ask(window, "Undo last report?", text, "Remove item", Theme.RED)) {
             return;
         }
         try {
@@ -128,22 +161,24 @@ class DashboardView extends JPanel {
     }
 
     void refresh() {
-        lostCount.setText("" + system.countItems(Status.LOST));
-        foundCount.setText("" + system.countItems(Status.FOUND));
-        returnedCount.setText("" + system.countItems(Status.RETURNED));
-        claimCount.setText("" + system.getClaims().size());
+        counts.removeAll();
+        for (Status status : Status.values()) {
+            addCount(status);
+        }
+        counts.revalidate();
         recentList.setListData(system.getRecent().getTop(5));
+        matches.setMatches(system.getMyMatches(), 3);
 
-        claimDetails.setText("");
-        Claim claim = system.getClaims().peek();
+        Claim claim = system.getClaimsToDecide().peek();
         claimTag.setVisible(claim != null);
         reviewButton.setVisible(claim != null);
         if (claim == null) {
-            claimDetails.addDetail("No pending claims", "New claims will wait here.");
+            claimItem.setText("No claims for you");
+            claimStudent.setText("Claims for items you found wait here.");
         } else {
             claimTag.setId(claim.getItemId());
-            claimDetails.addTitle(system.findItem(claim.getItemId()).getName(), Theme.SUBTITLE);
-            claimDetails.addDetail("Claimed by", claim.getName() + ", " + claim.getRollNo());
+            claimItem.setText(system.findItem(claim.getItemId()).getName());
+            claimStudent.setText("Claimed by " + claim.getName() + ", " + claim.getRollNo());
         }
     }
 }

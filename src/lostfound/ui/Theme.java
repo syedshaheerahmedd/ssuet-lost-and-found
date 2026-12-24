@@ -49,14 +49,19 @@ class Theme {
     static final Color LIGHT_GREY = new Color(180, 190, 211);
     static final Color YELLOW = new Color(242, 179, 61);
     static final Color BLUE = new Color(59, 111, 224);
+    static final Color GREEN = new Color(18, 107, 64);
     static final Color RED = new Color(180, 35, 24);
     static final Color LIGHT_RED = new Color(201, 52, 40);
     static final Color SHADOW = new Color(22, 33, 58, 45);
     static final Color TAG = new Color(251, 227, 169);
+    static final Color TAG_HOVER = new Color(247, 215, 140);
     static final Color TAG_BORDER = new Color(221, 184, 94);
     static final Color TAG_TEXT = new Color(95, 63, 5);
 
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy");
+
+    // True in the browser, where the page around the app is already a window
+    static boolean web = Boolean.getBoolean("lostfound.web");
 
     // On a phone the parts of a page are under each other instead of side by side
     static boolean phone = getScreen().width < 1000;
@@ -101,7 +106,7 @@ class Theme {
         } else if (status == Status.FOUND) {
             return new Color(27, 87, 176);
         } else {
-            return new Color(18, 107, 64);
+            return GREEN;
         }
     }
 
@@ -217,7 +222,8 @@ class Theme {
         // Smaller laptops cannot fit the full size
         Rectangle screen = getScreen();
         window.setSize(Math.min(1280, screen.width), Math.min(820, screen.height));
-        if (phone) {
+        window.setUndecorated(web);
+        if (phone || web) {
             window.setExtendedState(JFrame.MAXIMIZED_BOTH);   // also fits after turning the phone
         } else {
             window.setMinimumSize(new Dimension(1200, 680));

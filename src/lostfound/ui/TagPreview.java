@@ -11,7 +11,7 @@ class TagPreview extends JComponent {
     private String location = "";
 
     TagPreview() {
-        setPreferredSize(new Dimension(290, 180));
+        setPreferredSize(new Dimension(290, 134));
     }
 
     void update(int id, String name, String location) {
@@ -23,17 +23,17 @@ class TagPreview extends JComponent {
 
     protected void paintComponent(Graphics g) {
         Theme.smooth(g);
-        Theme.drawTag(g, 0, 0, 288, 178);
+        Theme.drawTag(g, 0, 0, 288, 132);
         g.setColor(Theme.TAG_TEXT);
         g.setFont(Theme.SMALL);
-        g.drawString("SSUET Lost & Found", 64, 36);
-        g.setFont(Theme.idFont(46));
-        g.drawString("" + id, 62, 88);
+        g.drawString("SSUET Lost & Found", 64, 28);
+        g.setFont(Theme.idFont(36));
+        g.drawString("" + id, 62, 64);
 
         g.setFont(Theme.HEADING);
-        g.drawString(shorten(name, g), 64, 126);
+        g.drawString(shorten(name, g), 64, 92);
         g.setFont(Theme.SMALL);
-        g.drawString(shorten(location, g), 64, 150);
+        g.drawString(shorten(location, g), 64, 114);
     }
 
     // Cuts a long text so it does not run over the edge of the tag

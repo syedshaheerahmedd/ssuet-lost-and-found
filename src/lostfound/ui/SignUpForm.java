@@ -1,9 +1,9 @@
 package lostfound.ui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.io.IOException;
+import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
@@ -22,13 +22,14 @@ class SignUpForm extends RoundPanel {
 
         RoundButton createButton = new RoundButton("Create account", Theme.NAVY);
         createButton.addActionListener(e -> create());
-        RoundButton backButton = new RoundButton("Back to log in", Color.WHITE);
-        backButton.addActionListener(e -> window.showLogin());
         window.getRootPane().setDefaultButton(createButton);   // Enter sends the form
 
-        add(Theme.pageTitle("Create an account", "You only need to do this once."), BorderLayout.NORTH);
+        JPanel top = Theme.panel(new BorderLayout(0, 20));
+        top.add(window.createChoice(true), BorderLayout.NORTH);
+        top.add(Theme.pageTitle("Create your account", "You only need to do this once."), BorderLayout.CENTER);
+        add(top, BorderLayout.NORTH);
         add(Theme.column(name, rollNo, password, repeat), BorderLayout.CENTER);
-        add(Theme.column(createButton, backButton), BorderLayout.SOUTH);
+        add(createButton, BorderLayout.SOUTH);
         name.focus();
     }
 

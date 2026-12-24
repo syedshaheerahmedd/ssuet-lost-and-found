@@ -1,8 +1,8 @@
 package lostfound.ui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
+import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import lostfound.User;
@@ -19,12 +19,13 @@ class LoginForm extends RoundPanel {
 
         RoundButton loginButton = new RoundButton("Log in", Theme.NAVY);
         loginButton.addActionListener(e -> login());
-        RoundButton signUpButton = new RoundButton("Create an account", Color.WHITE);
-        signUpButton.addActionListener(e -> window.showSignUp());
 
-        add(Theme.pageTitle("Log in", "Use your roll number and password."), BorderLayout.NORTH);
+        JPanel top = Theme.panel(new BorderLayout(0, 20));
+        top.add(window.createChoice(false), BorderLayout.NORTH);
+        top.add(Theme.pageTitle("Welcome back", "Log in with your roll number and password."), BorderLayout.CENTER);
+        add(top, BorderLayout.NORTH);
         add(Theme.column(rollNo, password), BorderLayout.CENTER);
-        add(Theme.column(loginButton, signUpButton), BorderLayout.SOUTH);
+        add(loginButton, BorderLayout.SOUTH);
         window.getRootPane().setDefaultButton(loginButton);   // Enter logs in
         rollNo.focus();
     }

@@ -15,9 +15,13 @@ public class MyHashMap<K, V> {
         }
     }
 
-    // The size never grows. 101 is enough for a few hundred items.
+    private Node<K, V>[] table = newTable(11);
+    private int size;
+
     @SuppressWarnings("unchecked")   // Java cannot make an array with types in it
-    private Node<K, V>[] table = new Node[101];
+    private Node<K, V>[] newTable(int length) {
+        return new Node[length];
+    }
 
     // hashCode() of an ID is the ID itself. For text, Java makes a number from the letters.
     // abs() is needed because a negative number would give a negative index
@@ -39,6 +43,26 @@ public class MyHashMap<K, V> {
         Node<K, V> node = new Node<>(key, value);
         node.next = table[index];
         table[index] = node;
+        size++;
+        if (size > table.length * 3 / 4) {
+            grow();
+        }
+    }
+
+    // A full table has long chains, which are slow to search. So when it is more than 75% full,
+    // everything moves to a table of about double the size, where each key gets a new index.
+    private void grow() {
+        Node<K, V>[] old = table;
+        table = newTable(old.length * 2 + 1);
+        for (Node<K, V> current : old) {
+            while (current != null) {
+                Node<K, V> next = current.next;
+                int index = hash(current.key);
+                current.next = table[index];
+                table[index] = current;
+                current = next;
+            }
+        }
     }
 
     // O(1) on average. Returns null if the key is not there.
@@ -70,5 +94,29 @@ public class MyHashMap<K, V> {
         } else {
             previous.next = current.next;
         }
+        size--;
+    }
+
+    public int size() {
+        return size;
+    }
+
+    public int getTableLength() {
+        return table.length;
+    }
+
+    // The keys that share this index, to draw the table on screen
+    public Object[] getChain(int index) {
+        int count = 0;
+        for (Node<K, V> node = table[index]; node != null; node = node.next) {
+            count++;
+        }
+        Object[] keys = new Object[count];
+        Node<K, V> current = table[index];
+        for (int i = 0; i < count; i++) {
+            keys[i] = current.key;
+            current = current.next;
+        }
+        return keys;
     }
 }

@@ -4,8 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
@@ -28,11 +26,13 @@ class ClaimDialog extends JDialog {
         this.window = window;
         this.item = item;
 
-        JPanel form = Theme.panel(null);
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.add(contact);
-        form.add(Box.createVerticalStrut(8));
-        form.add(proof);
+        contact.setText(window.system.getMyContact());
+        if (!contact.getText().isEmpty() && !Theme.phone) {
+            proof.focus();
+        }
+        JPanel form = Theme.panel(new BorderLayout(0, 8));
+        form.add(contact, BorderLayout.NORTH);
+        form.add(proof, BorderLayout.CENTER);
 
         RoundButton cancelButton = new RoundButton("Cancel", Color.WHITE);
         cancelButton.addActionListener(e -> dispose());
@@ -72,6 +72,6 @@ class ClaimDialog extends JDialog {
         }
         dispose();
         window.refresh();
-        window.showMessage("Claim submitted. It is number " + window.system.getClaims().size() + " in the queue.");
+        window.showMessage("Claim submitted. It is number " + window.system.getClaims(item.getId()).size() + " in the queue.");
     }
 }

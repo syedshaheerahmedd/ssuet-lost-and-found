@@ -1,8 +1,10 @@
 package lostfound.ui;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import javax.swing.JTextPane;
+import javax.swing.SwingUtilities;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DefaultCaret;
 import javax.swing.text.SimpleAttributeSet;
@@ -17,6 +19,23 @@ class DetailsPane extends JTextPane {
         setBorder(null);
         // New text does not scroll the page
         ((DefaultCaret) getCaret()).setUpdatePolicy(DefaultCaret.NEVER_UPDATE);
+    }
+
+    // The height of the text is only known after the width, so a new width needs a new layout
+    public void setBounds(int x, int y, int width, int height) {
+        boolean newWidth = width != getWidth();
+        super.setBounds(x, y, width, height);
+        if (newWidth) {
+            SwingUtilities.invokeLater(this::revalidate);
+        }
+    }
+
+    // Swing only looks at the width if the height is not 0
+    public Dimension getPreferredSize() {
+        if (getWidth() > 0 && getHeight() == 0) {
+            setSize(getWidth(), 1);
+        }
+        return super.getPreferredSize();
     }
 
     void addTitle(String title, Font font) {
@@ -34,7 +53,7 @@ class DetailsPane extends JTextPane {
         addText("\n", Theme.SMALL.deriveFont(9f), Theme.TEXT);
     }
 
-    private void addText(String text, Font font, Color color) {
+    void addText(String text, Font font, Color color) {
         SimpleAttributeSet style = new SimpleAttributeSet();
         StyleConstants.setFontFamily(style, font.getName());
         StyleConstants.setFontSize(style, font.getSize());

@@ -41,6 +41,7 @@ class ReportView extends JPanel {
             "Colour, brand or anything that identifies it.", new JTextArea(3, 20));
     private Field reporterContact = new Field("Phone or email", " ", new JTextField(10));
     private TagPreview preview = new TagPreview();
+    private MatchList matches;
 
     ReportView(MainWindow window) {
         super(new BorderLayout(0, 24));
@@ -53,6 +54,10 @@ class ReportView extends JPanel {
         // The text cursor moves with every letter, also with the keyboard of a phone
         nameBox.addCaretListener(e -> refresh());
         locationBox.addCaretListener(e -> refresh());
+        category.addActionListener(e -> refresh());
+        lostButton.addItemListener(e -> refresh());
+        reporterContact.setText(system.getMyContact());
+        matches = new MatchList("Type a name and place to see items like it.", window::openItem);
 
         JPanel center = Theme.panel(new BorderLayout(16, 16));
         center.add(createFormCard(), BorderLayout.CENTER);
@@ -63,12 +68,14 @@ class ReportView extends JPanel {
 
     private JPanel createFormCard() {
         ButtonGroup group = new ButtonGroup();
-        JPanel choice = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        JPanel choice = Theme.panel(Theme.phone ? new GridLayout(1, 2, 8, 0) : new FlowLayout(FlowLayout.LEFT, 0, 0));
         group.add(lostButton);
         group.add(foundButton);
         lostButton.setSelected(true);
         choice.add(lostButton);
-        choice.add(Box.createHorizontalStrut(8));
+        if (!Theme.phone) {
+            choice.add(Box.createHorizontalStrut(8));
+        }
         choice.add(foundButton);
 
         JLabel categoryLabel = Theme.label("Category", Theme.STRONG, Theme.TEXT);
@@ -115,9 +122,14 @@ class ReportView extends JPanel {
         card.add(preview, BorderLayout.CENTER);
         card.add(Theme.label("Keep this ID to search for the item later.", Theme.SMALL, Theme.GREY),
                 BorderLayout.SOUTH);
-        JPanel top = Theme.panel(new BorderLayout());
-        top.add(card, BorderLayout.NORTH);
-        return top;
+
+        RoundPanel matchCard = new RoundPanel();
+        matchCard.add(Theme.cardTitle("Is it already here?", "Heap"), BorderLayout.NORTH);
+        matchCard.add(Theme.phone ? matches : Theme.scrollPage(matches), BorderLayout.CENTER);
+        JPanel side = Theme.panel(new BorderLayout(0, 16));
+        side.add(card, BorderLayout.NORTH);
+        side.add(matchCard, BorderLayout.CENTER);
+        return side;
     }
 
     private void addReport() {
@@ -137,11 +149,12 @@ class ReportView extends JPanel {
         name.setText("");
         location.setText("");
         description.setText("");
-        reporterContact.setText("");
         date.setText(LocalDate.now().format(DATE_FORMAT));
         window.refresh();
         window.openItem(item);
-        window.showMessage("Report added. The item ID is " + item.getId() + ".");
+        int found = system.findMatches(item).size();
+        window.showMessage("Report added with ID " + item.getId()
+                + (found == 0 ? "." : ". Look at the possible matches."));
     }
 
     // Returns null and shows an error if the date is wrong
@@ -160,7 +173,20 @@ class ReportView extends JPanel {
         }
     }
 
+    void setStatus(Status status) {
+        (status == Status.LOST ? lostButton : foundButton).setSelected(true);
+        if (!Theme.phone) {
+            name.focus();   // on a phone the keyboard would cover the form
+        }
+    }
+
     void refresh() {
+        boolean lost = lostButton.isSelected();
+        location.setHint(lost ? "Where you last had it. For example: Library" : "Where you found it. For example: Library");
+        description.setHint(lost ? "Colour, brand or anything that identifies it."
+                : "Kept secret. The owner must describe it to claim it.");
         preview.update(system.getNextItemId(), name.getText(), location.getText());
+        matches.setMatches(system.findMatches(lost ? Status.LOST : Status.FOUND, name.getText(),
+                (String) category.getSelectedItem(), location.getText(), LocalDate.now()), 3);
     }
 }

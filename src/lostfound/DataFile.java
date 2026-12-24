@@ -24,13 +24,17 @@ public class DataFile {
         for (Item item : system.getItems().toArray()) {
             lines.add(join("item", item.getId(), item.getStatus().name(), item.getName(), item.getCategory(),
                     item.getDescription(), item.getLocation(), item.getDate(),
-                    item.getReporterName(), item.getReporterContact()));
+                    item.getReporterName(), item.getReporterContact(), item.getReporterRollNo(),
+                    item.getFinderName(), item.getFinderRollNo()));
             if (item.getReturnedTo() != null) {
                 lines.add(joinClaim("returned", item.getReturnedTo()));
             }
+            for (Claim claim : system.getClaims(item.getId()).toArray()) {
+                lines.add(joinClaim("claim", claim));
+            }
         }
-        for (Claim claim : system.getClaims().toArray()) {
-            lines.add(joinClaim("claim", claim));
+        for (Claim claim : system.getRejected().toArray()) {
+            lines.add(joinClaim("rejected", claim));
         }
         // This line is last, so a file that was cut short can be noticed
         lines.add(join("next", system.getNextItemId(), system.getNextClaimId()));
@@ -47,15 +51,24 @@ public class DataFile {
             }
             switch (parts[0]) {
                 case "item":
-                    system.addItem(new Item(Integer.parseInt(parts[1]), Status.valueOf(parts[2]), parts[3], parts[4],
-                            parts[5], parts[6], LocalDate.parse(parts[7]), parts[8], parts[9]));
+                    boolean old = parts.length == 10;   // the first version did not save the roll numbers
+                    Item item = new Item(Integer.parseInt(parts[1]), Status.valueOf(parts[2]), parts[3], parts[4],
+                            parts[5], parts[6], LocalDate.parse(parts[7]), parts[8], parts[9], old ? "" : parts[10]);
+                    if (!old) {
+                        item.setFinder(parts[11], parts[12]);
+                    }
+                    system.addItem(item);
                     break;
                 case "returned":
                     Claim returned = readClaim(parts);
                     system.findItem(returned.getItemId()).returnTo(returned);
                     break;
                 case "claim":
-                    system.getClaims().enqueue(readClaim(parts));
+                    Claim claim = readClaim(parts);
+                    system.getClaims(claim.getItemId()).enqueue(claim);
+                    break;
+                case "rejected":
+                    system.addRejected(readClaim(parts));
                     break;
                 case "next":
                     system.setNextIds(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));

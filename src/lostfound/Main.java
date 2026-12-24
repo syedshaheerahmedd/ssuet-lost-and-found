@@ -69,6 +69,11 @@ public class Main {
         system.reportItem(Status.LOST, "Data structures notebook", "Books and notes",
                 "Green cover, spiral bound", "Lecture room 12", today, "Bilal Ahmed", "0300-0000003");
 
+        system.reportItem(Status.FOUND, "Casio calculator", "Electronics",
+                "Name written inside the cover", "Library, 1st floor", today, "Library desk", "Ext. 120");
+        system.reportItem(Status.FOUND, "Scientific calculator", "Electronics",
+                "Scratched cover, sticker on the back", "Exam office", today, "Exam office", "Ext. 105");
+
         system.addClaim(1003, "Ayesha Khan", "2024-SE-041", "0300-0000004",
                 "Red key ring on the handle, and a grey laptop charger inside.");
         system.addClaim(1003, "Usman Ali", "2023-CS-112", "0300-0000005",

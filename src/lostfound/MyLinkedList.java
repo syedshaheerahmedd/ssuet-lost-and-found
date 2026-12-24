@@ -52,6 +52,10 @@ public class MyLinkedList {
         return true;
     }
 
+    public int size() {
+        return size;
+    }
+
     // Copies the items into an array so they can be shown on screen
     public Item[] toArray() {
         Item[] items = new Item[size];

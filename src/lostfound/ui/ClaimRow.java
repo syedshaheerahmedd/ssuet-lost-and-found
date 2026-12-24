@@ -12,7 +12,7 @@ import javax.swing.ListCellRenderer;
 import javax.swing.border.EmptyBorder;
 import lostfound.Claim;
 
-// One row in the list of waiting claims. The front claim is highlighted.
+// One row in the list of waiting claims, with its place in the queue of its item
 class ClaimRow extends JPanel implements ListCellRenderer<Claim> {
     private JLabel number = Theme.label("", Theme.HEADING, Theme.TEXT);
     private JLabel name = Theme.label("", Theme.STRONG, Theme.TEXT);
@@ -33,11 +33,15 @@ class ClaimRow extends JPanel implements ListCellRenderer<Claim> {
 
     public Component getListCellRendererComponent(JList<? extends Claim> list, Claim claim, int index,
                                                   boolean selected, boolean focused) {
-        number.setText("" + (index + 1));
+        int place = 1;
+        while (place <= index && list.getModel().getElementAt(index - place).getItemId() == claim.getItemId()) {
+            place++;
+        }
+        number.setText("" + place);
         name.setText(claim.getName());
         rollNo.setText(claim.getRollNo());
         tag.setId(claim.getItemId());
-        setBackground(index == 0 ? Theme.SELECTED : Color.WHITE);
+        setBackground(selected ? Theme.SELECTED : Color.WHITE);
         return this;
     }
 }

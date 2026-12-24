@@ -8,6 +8,7 @@ public class Claim {
     private String rollNo;
     private String contact;
     private String proof;
+    private ClaimStatus status = ClaimStatus.WAITING;
 
     public Claim(int id, int itemId, String name, String rollNo, String contact, String proof) {
         this.id = id;
@@ -24,4 +25,6 @@ public class Claim {
     public String getRollNo() { return rollNo; }
     public String getContact() { return contact; }
     public String getProof() { return proof; }
+    public ClaimStatus getStatus() { return status; }
+    public void setStatus(ClaimStatus status) { this.status = status; }
 }

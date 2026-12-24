@@ -4,16 +4,21 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Point;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.function.Consumer;
 import javax.swing.JList;
 import lostfound.Item;
 
 // List of items. The row under the mouse is highlighted.
 class ItemList extends JList<Item> {
     private int hoverRow = -1;
+    private String emptyText;
 
-    ItemList() {
+    ItemList(String emptyText) {
+        this.emptyText = emptyText;
         setCellRenderer(new ItemRow());
         setFixedCellHeight(Theme.phone ? 84 : 66);
         setFixedCellWidth(100);   // the list still stretches to fill the card
@@ -30,6 +35,24 @@ class ItemList extends JList<Item> {
         addMouseMotionListener(mouse);
     }
 
+    // Opens an item by clicking it or pressing Enter
+    void openWith(Consumer<Item> open) {
+        addMouseListener(new MouseAdapter() {
+            public void mouseClicked(MouseEvent e) {
+                if (rowAt(e.getPoint()) >= 0) {
+                    open.accept(getSelectedValue());
+                }
+            }
+        });
+        addKeyListener(new KeyAdapter() {
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ENTER && getSelectedValue() != null) {
+                    open.accept(getSelectedValue());
+                }
+            }
+        });
+    }
+
     // Leaves room for the text of an empty list
     public Dimension getPreferredSize() {
         return new Dimension(100, Math.max(44, super.getPreferredSize().height));
@@ -40,7 +63,7 @@ class ItemList extends JList<Item> {
         if (getModel().getSize() == 0) {
             Theme.smooth(g).setColor(Theme.GREY);
             g.setFont(Theme.BODY);
-            g.drawString("No items yet. Reported items will show here.", 0, 30);
+            g.drawString(emptyText, 0, 30);
         }
     }
 

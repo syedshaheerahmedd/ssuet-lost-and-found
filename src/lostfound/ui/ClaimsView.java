@@ -2,9 +2,11 @@ package lostfound.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.Rectangle;
 import javax.swing.Box;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -12,9 +14,10 @@ import javax.swing.JPanel;
 import lostfound.Claim;
 import lostfound.Item;
 import lostfound.LostFoundSystem;
+import lostfound.MyQueue;
 import lostfound.Status;
 
-// The front claim next to its item, and the rest of the queue
+// The front claim of one item, and all the claims this student can decide
 class ClaimsView extends JPanel {
     private MainWindow window;
     private LostFoundSystem system;
@@ -39,18 +42,19 @@ class ClaimsView extends JPanel {
         claimList.setCellRenderer(new ClaimRow());
         claimList.setFixedCellHeight(62);
         claimList.setFixedCellWidth(100);   // the list still stretches to fill the card
-        claimList.setFocusable(false);
+        claimList.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        claimList.addListSelectionListener(e -> showClaim());
         RoundPanel queueCard = new RoundPanel();
         if (!Theme.phone) {
             queueCard.setPreferredSize(new Dimension(320, 0));
         }
-        queueCard.add(Theme.cardTitle("In the queue", "Queue"), BorderLayout.NORTH);
+        queueCard.add(Theme.cardTitle("Waiting for you", "Queue"), BorderLayout.NORTH);
         queueCard.add(Theme.scroll(claimList), BorderLayout.CENTER);
 
         JPanel center = Theme.panel(new BorderLayout(16, 16));
         center.add(createFrontCard(), BorderLayout.CENTER);
         center.add(queueCard, Theme.side());
-        add(Theme.pageTitle("Claims", "The earliest claim is always decided first."), BorderLayout.NORTH);
+        add(Theme.pageTitle("Claims", "You decide claims for items you found, earliest first."), BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
     }
 
@@ -93,8 +97,13 @@ class ClaimsView extends JPanel {
     }
 
     private void decide(boolean approve) {
-        Claim claim = system.getClaims().peek();
-        boolean returned = system.processNextClaim(approve);
+        Claim claim = claimList.getSelectedValue();
+        String item = system.findItem(claim.getItemId()).getName();
+        if (approve && !ConfirmDialog.ask(window, "Give it to " + claim.getName() + "?",
+                item + " will be marked as returned. This cannot be undone.", "Approve", Theme.NAVY)) {
+            return;
+        }
+        boolean returned = system.processNextClaim(claim.getItemId(), approve);
         window.refresh();
         if (returned) {
             window.showMessage("Item " + claim.getItemId() + " is returned to " + claim.getName() + ".");
@@ -104,19 +113,37 @@ class ClaimsView extends JPanel {
     }
 
     void refresh() {
-        claimList.setListData(system.getClaims().toArray());
+        Claim old = claimList.getSelectedValue();
+        MyQueue claims = system.getClaimsToDecide();
+        claimList.setListData(claims.toArray());
+        // Stays on the same item while it has claims
+        claimList.setSelectedValue(old == null ? null : system.getClaims(old.getItemId()).peek(), false);
+        if (claimList.isSelectionEmpty()) {
+            claimList.setSelectedValue(claims.peek(), false);
+        }
+        showClaim();
+    }
+
+    private void showClaim() {
+        Claim claim = claimList.getSelectedValue();
+        if (claim != null && claim != system.getClaims(claim.getItemId()).peek()) {
+            // A later claim has to wait, so this goes to the front claim of the item
+            claimList.setSelectedValue(system.getClaims(claim.getItemId()).peek(), false);
+            return;
+        }
+
+        title.scrollRectToVisible(new Rectangle(1, 1));   // on a phone, goes up to the claim
         itemDetails.setText("");
         claimDetails.setText("");
-
-        Claim claim = system.getClaims().peek();
         tag.setVisible(claim != null);
         status.setVisible(claim != null);
         rejectButton.setVisible(claim != null);
         approveButton.setVisible(claim != null);
         if (claim == null) {
-            title.setText("No pending claims");
+            title.setText("No claims for you");
             advice.setText("");
-            itemDetails.addDetail("How to add one", "Open a found item and submit a claim.");
+            itemDetails.addDetail("Your items", "Claims for items you found will wait here.");
+            itemDetails.addDetail("Something is yours?", "Open it in All items and submit a claim.");
             return;
         }
 
@@ -130,6 +157,9 @@ class ClaimsView extends JPanel {
         itemDetails.addDetail("Description", item.getDescription().isEmpty() ? "None given" : item.getDescription());
         itemDetails.addDetail("Location", item.getLocation());
         itemDetails.addDetail("Date", item.getDate().format(Theme.DATE));
+        if (!item.getReporterRollNo().isEmpty() && !item.getReporterRollNo().equals(item.getFinderRollNo())) {
+            itemDetails.addDetail("Reported lost by", item.getReporterName() + ", " + item.getReporterRollNo());
+        }
 
         claimDetails.addTitle("The student", Theme.HEADING);
         claimDetails.addDetail("Name", claim.getName());
@@ -140,11 +170,8 @@ class ClaimsView extends JPanel {
         if (item.getStatus() == Status.RETURNED) {
             approveButton.setVisible(false);
             advice.setText("This item is already returned, so reject this.");
-        } else if (system.isMine(claim)) {
-            approveButton.setVisible(false);
-            advice.setText("Another student must approve your claim.");
         } else {
-            advice.setText("Check the proof first. This cannot be undone.");
+            advice.setText("Does the proof fit the description of the item?");
         }
     }
 }

@@ -53,6 +53,24 @@ class LineIcon implements Icon {
             g.drawPolyline(new int[] {x + 12, x + 16, x + 12}, new int[] {y + 5, y + 9, y + 13}, 3);
         } else if (name.equals("check")) {
             g.drawPolyline(new int[] {x + 3, x + 7, x + 15}, new int[] {y + 10, y + 14, y + 5}, 3);
+        } else if (name.equals("search")) {
+            g.drawOval(x + 1, y + 1, 11, 11);
+            g.drawLine(x + 11, y + 11, x + 16, y + 16);
+        } else if (name.equals("clock")) {
+            g.drawOval(x + 1, y + 1, 16, 16);
+            g.drawPolyline(new int[] {x + 9, x + 9, x + 12}, new int[] {y + 5, y + 9, y + 11}, 3);
+        } else if (name.equals("tree")) {
+            g.drawOval(x + 6, y, 5, 5);
+            g.drawOval(x, y + 12, 5, 5);
+            g.drawOval(x + 12, y + 12, 5, 5);
+            g.drawLine(x + 7, y + 6, x + 4, y + 11);
+            g.drawLine(x + 10, y + 6, x + 13, y + 11);
+        } else if (name.equals("arrow")) {
+            g.drawLine(x + 2, y + 9, x + 15, y + 9);
+            g.drawPolyline(new int[] {x + 10, x + 15, x + 10}, new int[] {y + 4, y + 9, y + 14}, 3);
+        } else if (name.equals("back")) {
+            g.drawLine(x + 3, y + 9, x + 16, y + 9);
+            g.drawPolyline(new int[] {x + 8, x + 3, x + 8}, new int[] {y + 4, y + 9, y + 14}, 3);
         } else if (name.equals("cross")) {
             g.drawLine(x + 4, y + 4, x + 14, y + 14);
             g.drawLine(x + 14, y + 4, x + 4, y + 14);
