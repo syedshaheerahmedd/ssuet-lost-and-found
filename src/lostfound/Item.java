@@ -4,6 +4,9 @@ import java.time.LocalDate;
 
 // One lost or found item
 public class Item {
+    public static final String[] CATEGORIES = {
+        "Electronics", "Bags", "Cards and documents", "Keys", "Books and notes", "Clothing", "Other"};
+
     private int id;
     private Status status;
     private String name;

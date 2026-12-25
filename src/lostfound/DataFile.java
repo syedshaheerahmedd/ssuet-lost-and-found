@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,8 +19,7 @@ public class DataFile {
         this.file = file;
     }
 
-    // shortcut: writes everything again after each change, and two open copies of the app
-    // overwrite each other. Change to a database if many people must share the data.
+    // Writes everything again after each change, so two open copies of the app overwrite each other
     public void save(LostFoundSystem system) throws IOException {
         List<String> lines = new ArrayList<>();
         for (Item item : system.getItems().toArray()) {
@@ -38,7 +39,14 @@ public class DataFile {
         }
         // This line is last, so a file that was cut short can be noticed
         lines.add(join("next", system.getNextItemId(), system.getNextClaimId()));
-        Files.write(file.toPath(), String.join("\n", lines).getBytes(StandardCharsets.UTF_8));
+        write(file, lines);
+    }
+
+    // Writes to a second file first, so the old data is still there if this fails halfway
+    static void write(File file, List<String> lines) throws IOException {
+        Path newFile = Path.of(file.getPath() + ".new");
+        Files.write(newFile, String.join("\n", lines).getBytes(StandardCharsets.UTF_8));
+        Files.move(newFile, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
     }
 
     // Fills an empty system from the file
@@ -89,7 +97,8 @@ public class DataFile {
     }
 
     private static Claim readClaim(String[] parts) {
-        return new Claim(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), parts[3], parts[4], parts[5], parts[6]);
+        return new Claim(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
+                parts[3], parts[4], parts[5], parts[6]);
     }
 
     // Puts a tab between the values. A tab or new line inside a value is written as \t or \n.

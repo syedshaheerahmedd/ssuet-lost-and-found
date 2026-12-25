@@ -46,17 +46,12 @@ class DashboardView extends JPanel {
         top.add(found);
         top.add(counts);
 
-        matches = new MatchList("When an item looks like one of your reports, it shows here.", window::openItem);
-        RoundPanel matchCard = new RoundPanel();
-        matchCard.add(Theme.cardTitle("Matches for you", "Heap"), BorderLayout.NORTH);
-        matchCard.add(Theme.phone ? matches : Theme.scrollPage(matches), BorderLayout.CENTER);
-
         JPanel side = Theme.panel(new BorderLayout(0, 16));
         if (!Theme.phone) {
             side.setPreferredSize(new Dimension(360, 0));
         }
         side.add(createClaimCard(), BorderLayout.NORTH);
-        side.add(matchCard, BorderLayout.CENTER);
+        side.add(createMatchCard(), BorderLayout.CENTER);
 
         JPanel center = Theme.panel(new BorderLayout(16, 16));
         center.add(top, BorderLayout.NORTH);
@@ -64,8 +59,8 @@ class DashboardView extends JPanel {
         center.add(side, Theme.phone ? BorderLayout.CENTER : BorderLayout.EAST);
 
         String name = system.getUser().getName().split(" ")[0];
-        add(Theme.pageTitle("Hello, " + name.substring(0, 1).toUpperCase() + name.substring(1), "Lost or found something on campus? Start here."),
-                BorderLayout.NORTH);
+        name = name.substring(0, 1).toUpperCase() + name.substring(1);
+        add(Theme.pageTitle("Hello, " + name, "Lost or found something on campus? Start here."), BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
         if (Theme.phone) {
             // The menu on a phone has no room for this page
@@ -79,7 +74,7 @@ class DashboardView extends JPanel {
                                     Color titleColor, Color textColor) {
         CardButton card = new CardButton(title, color, hover);
         card.setBorder(new EmptyBorder(14, 20, 14, 18));
-        ((BorderLayout) card.getLayout()).setHgap(16);
+        card.setLayout(new BorderLayout(16, 0));
         JPanel texts = Theme.panel(new GridLayout(2, 1, 0, 2));
         texts.add(Theme.label(title, Theme.HEADING, titleColor));
         texts.add(Theme.label(text, Theme.SMALL, textColor));
@@ -108,7 +103,7 @@ class DashboardView extends JPanel {
     }
 
     private JPanel createRecentCard() {
-        recentList.openWith(window::openItem);
+        Theme.openRows(recentList, window::openItem);
         RoundButton undoButton = new RoundButton(Theme.phone ? "Undo" : "Undo last report", "undo", Color.WHITE);
         undoButton.addActionListener(e -> undo());
 
@@ -141,20 +136,23 @@ class DashboardView extends JPanel {
         return card;
     }
 
+    private JPanel createMatchCard() {
+        matches = new MatchList("When an item looks like one of your reports, it shows here.", window::openItem);
+        RoundPanel card = new RoundPanel();
+        card.add(Theme.cardTitle("Matches for you", "Heap"), BorderLayout.NORTH);
+        card.add(Theme.scroll(matches), BorderLayout.CENTER);
+        return card;
+    }
+
     private void undo() {
-        Item last = system.getRecent().peek();
-        if (last == null) {
-            window.showError("Nothing to undo.");
-            return;
-        }
-        String text = last.getName() + " (" + last.getId() + ") will be removed for good.";
-        if (!ConfirmDialog.ask(window, "Undo last report?", text, "Remove item", Theme.RED)) {
-            return;
-        }
         try {
-            system.undoLastReport();
-            window.refresh();
-            window.showMessage("Removed item " + last.getId() + ".");
+            Item last = system.getReportToUndo();
+            String text = last.getName() + " (" + last.getId() + ") will be removed for good.";
+            if (ConfirmDialog.ask(window, "Undo last report?", text, "Remove item", Theme.RED)) {
+                system.undoLastReport();
+                window.refresh();
+                window.showMessage("Removed item " + last.getId() + ".");
+            }
         } catch (IllegalStateException e) {
             window.showError(e.getMessage());
         }

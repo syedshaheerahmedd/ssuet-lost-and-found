@@ -44,7 +44,8 @@ public class Main {
             try {
                 dataFile.save(system);
             } catch (IOException e) {
-                JOptionPane.showMessageDialog(null, "This change could not be saved. It will be lost when the app closes.");
+                JOptionPane.showMessageDialog(null,
+                        "This change could not be saved. It will be lost when the app closes.");
             }
         });
         SwingUtilities.invokeLater(() -> new LoginWindow(system, accounts).setVisible(true));

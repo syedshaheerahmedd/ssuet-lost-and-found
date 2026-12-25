@@ -53,16 +53,18 @@ public class MyQueue {
         return size;
     }
 
-    // True if this student is already waiting in this queue
-    public boolean hasClaimFrom(String rollNo) {
+    // Place of this student in the queue. The front is 1, and 0 means not in the queue.
+    public int getPlace(String rollNo) {
+        int place = 1;
         Node current = front;
         while (current != null) {
             if (current.claim.getRollNo().equalsIgnoreCase(rollNo)) {
-                return true;
+                return place;
             }
+            place++;
             current = current.next;
         }
-        return false;
+        return 0;
     }
 
     // Front claim first

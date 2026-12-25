@@ -86,7 +86,7 @@ public class LostFoundSystem {
         if (rollNo.equalsIgnoreCase(item.getFinderRollNo())) {
             throw new IllegalStateException("The finder cannot claim the item.");
         }
-        if (getClaims(itemId).hasClaimFrom(rollNo)) {
+        if (getClaims(itemId).getPlace(rollNo) > 0) {
             throw new IllegalStateException("This student is already in the queue for this item.");
         }
 
@@ -151,7 +151,8 @@ public class LostFoundSystem {
         return result;
     }
 
-    public Item undoLastReport() {
+    // The report that undo would remove. Throws an error if this student cannot undo it.
+    public Item getReportToUndo() {
         checkLogin();
         Item last = recent.peek();
         if (last == null) {
@@ -166,7 +167,11 @@ public class LostFoundSystem {
         if (getClaims(last.getId()).size() > 0) {
             throw new IllegalStateException("Cannot undo: item " + last.getId() + " has a pending claim.");
         }
+        return last;
+    }
 
+    public Item undoLastReport() {
+        Item last = getReportToUndo();
         recent.pop();
         items.remove(last.getId());
         itemsById.remove(last.getId());
@@ -207,20 +212,21 @@ public class LostFoundSystem {
     }
 
     // Compares a lost item with all the found ones, or a found item with all the lost ones
-    public MyHeap findMatches(Status status, String name, String category, String location, LocalDate date) {
+    public MyHeap findMatches(Item item) {
         MyHeap heap = new MyHeap();
         for (Item other : items.toArray()) {
-            if (status == Status.LOST && other.getStatus() == Status.FOUND) {
-                addMatch(heap, other, name, category, location, date, other.getDate());
-            } else if (status == Status.FOUND && other.getStatus() == Status.LOST) {
-                addMatch(heap, other, name, category, location, other.getDate(), date);
+            Match match = null;
+            if (item.getStatus() == Status.LOST && other.getStatus() == Status.FOUND) {
+                match = compare(item, other, other);
+            } else if (item.getStatus() == Status.FOUND && other.getStatus() == Status.LOST) {
+                match = compare(other, item, other);
+            }
+            // One thing in common, like the colour or the category, is not enough
+            if (match != null && match.getScore() >= 50) {
+                heap.add(match);
             }
         }
         return heap;
-    }
-
-    public MyHeap findMatches(Item item) {
-        return findMatches(item.getStatus(), item.getName(), item.getCategory(), item.getLocation(), item.getDate());
     }
 
     // Everything that looks like one of the reports of the logged-in student
@@ -234,42 +240,39 @@ public class LostFoundSystem {
         return result;
     }
 
-    // The description is not compared, because that would give away the secret of a found item
-    private void addMatch(MyHeap heap, Item other, String name, String category, String location,
-                          LocalDate lostDate, LocalDate foundDate) {
+    // Gives points for everything that is similar. The result is about "other", which is one of the two items.
+    // The description is not compared, because that would give away the secret of a found item.
+    private Match compare(Item lost, Item found, Item other) {
         int score = 0;
         String reason = "";
-        int sameWords = countSameWords(name, other.getName());
+        int sameWords = countSameWords(lost.getName(), found.getName());
         if (sameWords > 0) {
             score += sameWords == 1 ? 35 : 45;
-            reason += ", name";
+            reason += "name ";
         }
-        if (category.equals(other.getCategory())) {
+        if (lost.getCategory().equals(found.getCategory())) {
             score += 25;
-            reason += ", category";
+            reason += "category ";
         }
-        if (countSameWords(location, other.getLocation()) > 0) {
+        if (countSameWords(lost.getLocation(), found.getLocation()) > 0) {
             score += 20;
-            reason += ", place";
+            reason += "place ";
         }
-        if (!foundDate.isBefore(lostDate) && !foundDate.isAfter(lostDate.plusDays(14))) {
+        LocalDate lastDay = lost.getDate().plusDays(14);
+        if (!found.getDate().isBefore(lost.getDate()) && !found.getDate().isAfter(lastDay)) {
             score += 10;
         }
-        // One thing in common, like the colour or the category, is not enough
-        if (score >= 50) {
-            heap.add(new Match(other, score, reason.substring(2)));
-        }
+        return new Match(other, score, reason.trim().replace(" ", ", "));
     }
 
-    // "Key" and "keys" count as the same word
+    // "Key" and "keys" count as the same word. Short words like "of" do not count.
     private int countSameWords(String a, String b) {
         int count = 0;
-        for (String word : a.toLowerCase().split("[^\\p{L}\\p{N}]+")) {
-            if (word.length() < 3 || " the and with for near floor room ".contains(" " + word + " ")) {
-                continue;
-            }
-            for (String other : b.toLowerCase().split("[^\\p{L}\\p{N}]+")) {
-                if (other.length() >= 3 && (word.startsWith(other) || other.startsWith(word))) {
+        String[] others = splitWords(b);
+        for (String word : splitWords(a)) {
+            for (String other : others) {
+                boolean same = word.startsWith(other) || other.startsWith(word);
+                if (same && word.length() >= 3 && other.length() >= 3) {
                     count++;
                     break;
                 }
@@ -278,13 +281,18 @@ public class LostFoundSystem {
         return count;
     }
 
+    private String[] splitWords(String text) {
+        // These words are in many names and places, so they say nothing about the item
+        text = text.toLowerCase().replaceAll("\\b(the|and|with|for|near|floor|room)\\b", " ");
+        return text.split("[^\\p{L}\\p{N}]+");   // cuts at everything that is not a letter or a number
+    }
+
     // Items the logged-in student reported, newest first
     public Item[] getMyReports() {
         MyLinkedList result = new MyLinkedList();
-        Item[] all = items.toArray();
-        for (int i = all.length - 1; i >= 0; i--) {
-            if (all[i].getReporterRollNo().equals(user.getRollNo())) {
-                result.add(all[i]);
+        for (Item item : search("", null, null)) {   // no words and no filters gives all the items
+            if (item.getReporterRollNo().equals(user.getRollNo())) {
+                result.add(item);
             }
         }
         return result.toArray();
@@ -316,10 +324,12 @@ public class LostFoundSystem {
 
     // The phone or email this student used before, so it does not have to be typed again
     public String getMyContact() {
-        if (getMyReports().length > 0) {
-            return getMyReports()[0].getReporterContact();
+        Item[] reports = getMyReports();
+        if (reports.length > 0) {
+            return reports[0].getReporterContact();
         }
-        return getMyClaims().size() > 0 ? getMyClaims().peek().getContact() : "";
+        Claim claim = getMyClaims().peek();
+        return claim == null ? "" : claim.getContact();
     }
 
     public int countItems(Status status) {

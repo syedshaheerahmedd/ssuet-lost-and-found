@@ -3,6 +3,7 @@ package lostfound.ui;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
+import java.util.Arrays;
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import lostfound.Claim;
@@ -16,6 +17,7 @@ import lostfound.MyHeap;
 class StructureDrawing extends JComponent {
     private static final int TAG_WIDTH = 64;
     private static final int TAG_HEIGHT = 27;
+    private static final int LEVEL_HEIGHT = 78;   // between two levels of the heap
 
     private LostFoundSystem system;
     private String structure = "Hash map";
@@ -94,6 +96,10 @@ class StructureDrawing extends JComponent {
 
     private int drawLinkedList(Graphics g) {
         Item[] items = system.getItems().toArray();
+        if (items.length == 0) {
+            drawText(g, "There are no items now, so the list is empty.", 0, 14);
+            return 30;
+        }
         int step = TAG_WIDTH + 30;
         int perRow = Math.max(1, (getWidth() + 30) / step);
         for (int i = 0; i < items.length; i++) {
@@ -109,7 +115,8 @@ class StructureDrawing extends JComponent {
                 drawArrow(g, x + TAG_WIDTH + 5, x + step - 5, y + TAG_HEIGHT / 2);
             }
         }
-        return 24 + (items.length / perRow + 1) * 58;
+        int rows = (items.length + perRow - 1) / perRow;
+        return 24 + rows * 58;
     }
 
     private int drawStack(Graphics g) {
@@ -163,6 +170,7 @@ class StructureDrawing extends JComponent {
     }
 
     private int drawHeap(Graphics g) {
+        // The newest item with two matches or more, because one match alone does not look like a heap
         Item item = null;
         MyHeap heap = new MyHeap();
         Item[] items = system.getItems().toArray();
@@ -179,49 +187,47 @@ class StructureDrawing extends JComponent {
         }
 
         drawText(g, "Matches for item " + item.getId() + ", " + item.getName(), 0, 14);
-        Match[] matches = heap.toArray();
-        int width = Math.min(getWidth(), 620);
-        int shown = Math.min(matches.length, Theme.phone ? 7 : 15);
-        int bottom = 0;
-        for (int i = shown - 1; i >= 0; i--) {
-            int x = getNodeX(i, width);
-            int y = getNodeY(i);
-            bottom = Math.max(bottom, y + 48);
-            if (i > 0) {
-                g.setColor(Theme.BORDER);
-                g.drawLine(x, y, getNodeX((i - 1) / 2, width), getNodeY((i - 1) / 2) + 44);
-            }
-            drawId(g, matches[i].getItem().getId(), x - TAG_WIDTH / 2, y);
-            g.setFont(Theme.SMALL);
-            g.setColor(Theme.TEXT);
-            Theme.drawCentered(g, "score " + matches[i].getScore(), x, y + 37);
-        }
+        int count = Math.min(heap.size(), Theme.phone ? 7 : 15);   // more do not fit on the screen
+        Match[] matches = Arrays.copyOf(heap.toArray(), count);
+        drawNode(g, matches, 0, 0, Math.min(getWidth(), 620), 30);
 
-        drawText(g, "The same heap as an array:", 0, bottom + 28);
-        for (int i = 0; i < shown; i++) {
+        int levels = 0;
+        for (int i = count; i > 0; i = i / 2) {   // each level has room for double the matches
+            levels++;
+        }
+        int y = levels * LEVEL_HEIGHT;
+        drawText(g, "The same heap as an array:", 0, y + 28);
+        for (int i = 0; i < count; i++) {
             int x = i * 44;
             g.setColor(Theme.BORDER);
-            g.drawRect(x, bottom + 40, 44, 30);
+            g.drawRect(x, y + 40, 44, 30);
             g.setColor(Theme.TEXT);
-            Theme.drawCentered(g, "" + matches[i].getScore(), x + 22, bottom + 55);
+            Theme.drawCentered(g, "" + matches[i].getScore(), x + 22, y + 55);
             g.setColor(Theme.GREY);
-            Theme.drawCentered(g, "" + i, x + 22, bottom + 82);
+            Theme.drawCentered(g, "" + i, x + 22, y + 82);
         }
-        return bottom + 96;
+        return y + 96;
     }
 
-    // Level 0 has one node, level 1 has two, level 2 has four
-    private static int getLevel(int i) {
-        return 31 - Integer.numberOfLeadingZeros(i + 1);
-    }
+    // Draws the match in the middle between left and right, and then its children below it
+    private void drawNode(Graphics g, Match[] matches, int i, int left, int right, int y) {
+        int x = (left + right) / 2;
+        drawId(g, matches[i].getItem().getId(), x - TAG_WIDTH / 2, y);
+        g.setFont(Theme.SMALL);
+        g.setColor(Theme.TEXT);
+        Theme.drawCentered(g, "score " + matches[i].getScore(), x, y + 37);
 
-    private static int getNodeX(int i, int width) {
-        int nodes = 1 << getLevel(i);
-        return width * (2 * (i + 1 - nodes) + 1) / (2 * nodes);
-    }
-
-    private static int getNodeY(int i) {
-        return 30 + getLevel(i) * 78;
+        int childY = y + LEVEL_HEIGHT;
+        if (2 * i + 1 < matches.length) {
+            g.setColor(Theme.BORDER);
+            g.drawLine(x, y + 44, (left + x) / 2, childY);
+            drawNode(g, matches, 2 * i + 1, left, x, childY);
+        }
+        if (2 * i + 2 < matches.length) {
+            g.setColor(Theme.BORDER);
+            g.drawLine(x, y + 44, (x + right) / 2, childY);
+            drawNode(g, matches, 2 * i + 2, x, right, childY);
+        }
     }
 
     private void drawId(Graphics g, int id, int x, int y) {

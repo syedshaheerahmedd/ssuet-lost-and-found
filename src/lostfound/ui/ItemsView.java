@@ -8,6 +8,7 @@ import java.awt.GridLayout;
 import java.awt.Rectangle;
 import javax.swing.Box;
 import javax.swing.ButtonGroup;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -27,8 +28,7 @@ class ItemsView extends JPanel {
     private OptionButton allButton = new OptionButton("All");
     private Status chosenStatus = null;   // null shows all of them
     private OptionButton[] statusButtons = new OptionButton[Status.values().length];
-    private DropDown categoryBox = new DropDown(new String[] {"All categories", "Electronics", "Bags",
-        "Cards and documents", "Keys", "Books and notes", "Clothing", "Other"});
+    private DropDown categoryBox = new DropDown(Item.CATEGORIES);
 
     private ItemList itemList = new ItemList("Nothing fits. Try fewer words or another filter.");
     private JLabel countLabel = Theme.label("", Theme.SMALL, Theme.GREY);
@@ -41,7 +41,7 @@ class ItemsView extends JPanel {
     private TagLabel tag = new TagLabel(96, 39);
     private StatusLabel status = new StatusLabel();
     private DetailsPane details = new DetailsPane();
-    private JPanel matchTitle = Theme.cardTitle("Possible matches", "Heap");
+    private JPanel matchPanel = Theme.panel(new BorderLayout(0, 4));
     private MatchList matches;
     private RoundButton foundButton = new RoundButton("I found this item", "check", Theme.NAVY);
     private RoundButton claimButton = new RoundButton("Claim this item", "person", Theme.NAVY);
@@ -54,16 +54,7 @@ class ItemsView extends JPanel {
         setBorder(Theme.pageBorder());
 
         createFilters();
-        itemList.addListSelectionListener(e -> showDetails());
-        JPanel top = Theme.panel(new BorderLayout());
-        JPanel title = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        title.add(Theme.label("Newest first", Theme.HEADING, Theme.TEXT));
-        title.add(Box.createHorizontalStrut(10));
-        title.add(structure);
-        top.add(title, BorderLayout.WEST);
-        top.add(countLabel, BorderLayout.EAST);
-        listCard.add(top, BorderLayout.NORTH);
-        listCard.add(Theme.scroll(itemList), BorderLayout.CENTER);
+        createListCard();
         createDetailsCard();
 
         JPanel lists = Theme.panel(new BorderLayout(16, 0));
@@ -78,9 +69,11 @@ class ItemsView extends JPanel {
     }
 
     private void createFilters() {
+        categoryBox.insertItemAt("All categories", 0);
+        categoryBox.setSelectedIndex(0);
+        categoryBox.addActionListener(e -> showItems());
         // The text cursor moves with every letter, also with the keyboard of a phone
         searchBox.addCaretListener(e -> showItems());
-        categoryBox.addActionListener(e -> showItems());
         categoryBox.getAccessibleContext().setAccessibleName("Category");
 
         JPanel options = Theme.panel(new GridLayout(1, 4, 8, 0));
@@ -115,6 +108,19 @@ class ItemsView extends JPanel {
         panel.add(button);
     }
 
+    private void createListCard() {
+        JPanel title = Theme.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        title.add(Theme.label("Newest first", Theme.HEADING, Theme.TEXT));
+        title.add(Box.createHorizontalStrut(10));
+        title.add(structure);
+        JPanel top = Theme.panel(new BorderLayout());
+        top.add(title, BorderLayout.WEST);
+        top.add(countLabel, BorderLayout.EAST);
+        itemList.addListSelectionListener(e -> showDetails());
+        listCard.add(top, BorderLayout.NORTH);
+        listCard.add(Theme.scroll(itemList), BorderLayout.CENTER);
+    }
+
     private void createDetailsCard() {
         foundButton.addActionListener(e -> markFound());
         claimButton.addActionListener(e -> new ClaimDialog(window, itemList.getSelectedValue()).setVisible(true));
@@ -133,17 +139,18 @@ class ItemsView extends JPanel {
             detailsCard.setPreferredSize(new Dimension(360, 0));
         }
 
+        matchPanel.add(Theme.cardTitle("Possible matches", "Heap"), BorderLayout.NORTH);
+        matchPanel.add(matches, BorderLayout.CENTER);
         JPanel text = Theme.panel(new BorderLayout(0, 4));
         text.add(details, BorderLayout.NORTH);
-        text.add(matchTitle, BorderLayout.CENTER);
-        text.add(matches, BorderLayout.SOUTH);
+        text.add(matchPanel, BorderLayout.CENTER);
         // Only one of the two buttons is visible at a time
         JPanel buttons = Theme.panel(new BorderLayout());
         buttons.add(foundButton, BorderLayout.NORTH);
         buttons.add(claimButton, BorderLayout.SOUTH);
 
         detailsCard.add(top, BorderLayout.NORTH);
-        detailsCard.add(Theme.phone ? text : Theme.scrollPage(text), BorderLayout.CENTER);
+        detailsCard.add(Theme.scroll(text), BorderLayout.CENTER);
         detailsCard.add(buttons, BorderLayout.SOUTH);
     }
 
@@ -207,34 +214,42 @@ class ItemsView extends JPanel {
         showItems();
     }
 
+    // Shows the details of the selected item. On a phone they take the place of the list.
     private void showDetails() {
         Item item = itemList.getSelectedValue();
-        String rollNo = system.getUser().getRollNo();
-        boolean mine = item != null && item.getStatus() == Status.FOUND && system.isFinder(item);
-        int place = item == null ? 0 : getPlace(item, rollNo);
+        boolean open = item != null;
         if (Theme.phone) {
-            filters.setVisible(item == null);
-            listCard.setVisible(item == null);
-            detailsCard.setVisible(item != null);
+            filters.setVisible(!open);
+            listCard.setVisible(!open);
+            detailsCard.setVisible(open);
         }
-        // Starts at the top, after the new text has its place
-        SwingUtilities.invokeLater(() -> {
-            (Theme.phone ? this : details).scrollRectToVisible(new Rectangle(1, 1));
-        });
-        tagPanel.setVisible(item != null);
-        foundButton.setVisible(item != null && item.getStatus() == Status.LOST);
-        claimButton.setVisible(item != null && item.getStatus() == Status.FOUND && place == 0 && !mine);
-        matchTitle.setVisible(false);
-        matches.setVisible(false);
+        tagPanel.setVisible(open);
         details.setText("");
-        if (item == null) {
+        if (open) {
+            showItem(item);
+        } else {
             details.addDetail("No item selected", "Pick one from the list to see more.");
-            return;
+            foundButton.setVisible(false);
+            claimButton.setVisible(false);
+            matchPanel.setVisible(false);
         }
+        // Goes to the top, but only after the new text has its place
+        JComponent page = Theme.phone ? this : details;
+        SwingUtilities.invokeLater(() -> page.scrollRectToVisible(new Rectangle(1, 1)));
+    }
+
+    private void showItem(Item item) {
+        String rollNo = system.getUser().getRollNo();
+        boolean found = item.getStatus() == Status.FOUND;
+        boolean mine = found && system.isFinder(item);
+        int place = system.getClaims(item.getId()).getPlace(rollNo);
 
         tag.setId(item.getId());
         status.setStatus(item.getStatus());
         foundButton.setText(item.getReporterRollNo().equals(rollNo) ? "I got it back" : "I found this item");
+        foundButton.setVisible(item.getStatus() == Status.LOST);
+        claimButton.setVisible(found && !mine && place == 0);
+
         details.addTitle(item.getName(), Theme.SUBTITLE);
         if (mine) {
             int waiting = system.getClaims(item.getId()).size();
@@ -250,7 +265,7 @@ class ItemsView extends JPanel {
         }
         details.addDetail("Place and date", item.getLocation() + ", " + item.getDate().format(Theme.DATE));
         details.addDetail("Category", item.getCategory());
-        if (item.getStatus() == Status.FOUND && !mine) {
+        if (found && !mine) {
             // Otherwise anyone could copy it into a false claim
             details.addDetail("Description", "Hidden. The owner must describe the item in the claim.");
         } else if (!item.getDescription().isEmpty()) {
@@ -262,19 +277,7 @@ class ItemsView extends JPanel {
         }
 
         MyHeap heap = system.findMatches(item);
-        matchTitle.setVisible(heap.size() > 0);
-        matches.setVisible(heap.size() > 0);
+        matchPanel.setVisible(heap.size() > 0);
         matches.setMatches(heap, 3);
-    }
-
-    // Place of this student in the queue of the item, or 0 if they did not claim it
-    private int getPlace(Item item, String rollNo) {
-        Claim[] claims = system.getClaims(item.getId()).toArray();
-        for (int i = 0; i < claims.length; i++) {
-            if (claims[i].getRollNo().equalsIgnoreCase(rollNo)) {
-                return i + 1;
-            }
-        }
-        return 0;
     }
 }

@@ -165,7 +165,22 @@ public class SelfTest {
         } catch (IOException e) {
             refused = true;
         }
-        check("22. A damaged file is refused", refused);
+
+        // A folder with the name of the second file makes saving fail
+        dataFile.save(system);
+        File folder = new File(file.getPath() + ".new");
+        folder.mkdir();
+        folder.deleteOnExit();
+        String before = Files.readString(file.toPath());
+        report(system, Status.LOST);
+        boolean saveFailed = false;
+        try {
+            dataFile.save(system);
+        } catch (IOException e) {
+            saveFailed = true;
+        }
+        check("22. A damaged file is refused, and a save that fails keeps the old file",
+                refused && saveFailed && Files.readString(file.toPath()).equals(before));
 
         // The first version of the file had no roll numbers for the reporter and the finder
         Files.writeString(file.toPath(), "item\t1001\tFOUND\tBag\tBags\t\tGate\t2026-12-01\tLibrary desk\tExt. 120\n"
@@ -244,13 +259,13 @@ public class SelfTest {
         check("33. Search does not give away the description of a found item",
                 names(system.search("red", null, null)).equals("1004 "));
 
-        MyHeap matches = system.findMatches(Status.LOST, "Black backpacks", "Bags", "Library, 2nd floor", today);
+        MyHeap matches = system.findMatches(newItem(Status.LOST, "Black backpacks", "Bags", "Library, 2nd floor"));
         Match best = matches.removeBest();
         check("34. The most similar found item is the best match", best.getItem().getId() == 1001
                 && best.getScore() == 100 && matches.removeBest().getItem().getId() == 1002 && matches.size() == 0);
         check("35. A found item is only compared with lost ones",
-                system.findMatches(Status.FOUND, "Key", "Keys", "Library", today).size() == 1
-                && system.findMatches(Status.FOUND, "Black backpack", "Bags", "Library", today).size() == 0);
+                system.findMatches(newItem(Status.FOUND, "Key", "Keys", "Library")).size() == 1
+                && system.findMatches(newItem(Status.FOUND, "Black backpack", "Bags", "Library")).size() == 0);
     }
 
     static void testHistory() throws IOException {
@@ -290,6 +305,11 @@ public class SelfTest {
             ids += item.getId() + " ";
         }
         return ids;
+    }
+
+    // An item that is not in the system
+    static Item newItem(Status status, String name, String category, String location) {
+        return new Item(0, status, name, category, "", location, LocalDate.now(), "", "", "");
     }
 
     static User student(String rollNo) {

@@ -4,11 +4,8 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Point;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.function.Consumer;
 import javax.swing.JList;
 import lostfound.Item;
 
@@ -35,24 +32,6 @@ class ItemList extends JList<Item> {
         addMouseMotionListener(mouse);
     }
 
-    // Opens an item by clicking it or pressing Enter
-    void openWith(Consumer<Item> open) {
-        addMouseListener(new MouseAdapter() {
-            public void mouseClicked(MouseEvent e) {
-                if (rowAt(e.getPoint()) >= 0) {
-                    open.accept(getSelectedValue());
-                }
-            }
-        });
-        addKeyListener(new KeyAdapter() {
-            public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ENTER && getSelectedValue() != null) {
-                    open.accept(getSelectedValue());
-                }
-            }
-        });
-    }
-
     // Leaves room for the text of an empty list
     public Dimension getPreferredSize() {
         return new Dimension(100, Math.max(44, super.getPreferredSize().height));
@@ -68,7 +47,7 @@ class ItemList extends JList<Item> {
     }
 
     // Returns -1 if there is no row at this point
-    int rowAt(Point point) {
+    private int rowAt(Point point) {
         int row = locationToIndex(point);
         if (row >= 0 && getCellBounds(row, row).contains(point)) {
             return row;

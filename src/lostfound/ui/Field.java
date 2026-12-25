@@ -3,8 +3,7 @@ package lostfound.ui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
+import java.awt.KeyboardFocusManager;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -34,24 +33,17 @@ class Field extends JPanel {
         if (input instanceof JTextArea) {
             ((JTextArea) input).setLineWrap(true);
             ((JTextArea) input).setWrapStyleWord(true);
+            // Tab goes to the next box, like in the other fields
+            input.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
+            input.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
         }
         JPanel top = Theme.panel(new BorderLayout());
         top.add(nameLabel, BorderLayout.WEST);
         if (input instanceof JPasswordField) {
             top.add(createShowButton((JPasswordField) input), BorderLayout.EAST);
         }
-        input.addFocusListener(new FocusAdapter() {
-            public void focusGained(FocusEvent e) {
-                updateBorder();
-            }
-
-            public void focusLost(FocusEvent e) {
-                updateBorder();
-            }
-        });
-
-        // The text cursor moves with every letter, also with the keyboard of a phone
-        input.addCaretListener(e -> {
+        Theme.onFocusChange(input, focused -> updateBorder());
+        onChange(() -> {
             if (hasError) {
                 clearError();
             }
@@ -88,6 +80,11 @@ class Field extends JPanel {
     // Spaces at the ends are part of a password, so it is not trimmed
     String getPassword() {
         return new String(((JPasswordField) input).getPassword());
+    }
+
+    // The text cursor moves with every letter, also with the keyboard of a phone
+    void onChange(Runnable action) {
+        input.addCaretListener(e -> action.run());
     }
 
     void setHint(String hint) {

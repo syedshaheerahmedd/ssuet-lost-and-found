@@ -39,7 +39,7 @@ class ClaimsView extends JPanel {
         setBackground(Theme.BACKGROUND);
         setBorder(Theme.pageBorder());
 
-        claimList.setCellRenderer(new ClaimRow());
+        claimList.setCellRenderer(new ClaimRow(system));
         claimList.setFixedCellHeight(62);
         claimList.setFixedCellWidth(100);   // the list still stretches to fill the card
         claimList.setCursor(new Cursor(Cursor.HAND_CURSOR));

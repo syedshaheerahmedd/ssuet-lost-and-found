@@ -1,9 +1,8 @@
 package lostfound.ui;
 
 import java.awt.BorderLayout;
+import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -24,7 +23,7 @@ class ActivityView extends JPanel {
         setBackground(Theme.BACKGROUND);
         setBorder(Theme.pageBorder());
 
-        reports.openWith(window::openItem);
+        Theme.openRows(reports, window::openItem);
         RoundPanel reportCard = new RoundPanel();
         reportCard.add(Theme.label("Your reports", Theme.HEADING, Theme.TEXT), BorderLayout.NORTH);
         reportCard.add(Theme.scroll(reports), BorderLayout.CENTER);
@@ -32,14 +31,11 @@ class ActivityView extends JPanel {
         claims.setCellRenderer(new MyClaimRow(system));
         claims.setFixedCellHeight(76);
         claims.setFixedCellWidth(100);
-        claims.setFocusable(false);
-        claims.addMouseListener(new MouseAdapter() {
-            public void mouseClicked(MouseEvent e) {
-                Claim claim = claims.getSelectedValue();
-                Item item = claim == null ? null : system.findItem(claim.getItemId());
-                if (item != null) {
-                    window.openItem(item);
-                }
+        claims.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        Theme.openRows(claims, claim -> {
+            Item item = system.findItem(claim.getItemId());
+            if (item != null) {   // null if the report was undone
+                window.openItem(item);
             }
         });
         JPanel claimPanel = Theme.panel(new BorderLayout());

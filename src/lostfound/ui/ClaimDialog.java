@@ -72,6 +72,7 @@ class ClaimDialog extends JDialog {
         }
         dispose();
         window.refresh();
-        window.showMessage("Claim submitted. It is number " + window.system.getClaims(item.getId()).size() + " in the queue.");
+        int place = window.system.getClaims(item.getId()).size();
+        window.showMessage("Claim submitted. It is number " + place + " in the queue.");
     }
 }

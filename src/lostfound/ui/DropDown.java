@@ -4,8 +4,6 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Rectangle;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -32,17 +30,9 @@ class DropDown extends JComboBox<String> {
         setRenderer(new ChoiceRow());
         setFont(Theme.BODY);
         setBackground(Color.WHITE);
-        setMaximumRowCount(choices.length);
         setBorder(new RoundBorder(Theme.BORDER, 3, 3));
-        addFocusListener(new FocusAdapter() {
-            public void focusGained(FocusEvent e) {
-                setBorder(new RoundBorder(Theme.BLUE, 3, 3));
-            }
-
-            public void focusLost(FocusEvent e) {
-                setBorder(new RoundBorder(Theme.BORDER, 3, 3));
-            }
-        });
+        Theme.onFocusChange(this, focused ->
+                setBorder(new RoundBorder(focused ? Theme.BLUE : Theme.BORDER, 3, 3)));
 
         JComponent popup = (JComponent) getUI().getAccessibleChild(this, 0);
         popup.setBorder(new LineBorder(Theme.BORDER));

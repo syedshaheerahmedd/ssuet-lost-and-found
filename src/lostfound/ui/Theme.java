@@ -16,18 +16,25 @@ import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
+import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.font.TextAttribute;
 import java.io.InputStream;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.function.Consumer;
 import javax.swing.Box;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
@@ -78,7 +85,6 @@ class Theme {
     static final Font HEADING = SEMI_BOLD.deriveFont(16f);
     static final Font SUBTITLE = BOLD.deriveFont(20f);
     static final Font TITLE = BOLD.deriveFont(phone ? 24f : 28f);
-    static final Font NUMBER = BOLD.deriveFont(36f);
 
     private static Rectangle getScreen() {
         return GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
@@ -164,7 +170,7 @@ class Theme {
 
     // Scroll bar for one part of a page. On a phone the whole page scrolls instead.
     static JComponent scroll(JComponent content) {
-        return phone ? content : createScroll(content);
+        return phone ? content : scrollPage(content);
     }
 
     // The content gets narrower with the window, so it only scrolls up and down
@@ -176,16 +182,12 @@ class Theme {
         };
         top.setOpaque(false);
         top.add(content, BorderLayout.NORTH);
-        JScrollPane scroll = createScroll(top);
+
+        JScrollPane scroll = new JScrollPane(top);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         if (phone) {
             scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);   // keeps the same width
         }
-        return scroll;
-    }
-
-    private static JScrollPane createScroll(JComponent content) {
-        JScrollPane scroll = new JScrollPane(content);
-        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getVerticalScrollBar().setUnitIncrement(phone ? 4 : 16);   // small steps follow the finger
         scroll.getVerticalScrollBar().setUI(new SlimScrollBar());
         scroll.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
@@ -237,6 +239,38 @@ class Theme {
         newWindow.setExtendedState(oldWindow.getExtendedState());
         newWindow.setVisible(true);
         oldWindow.dispose();
+    }
+
+    // Tells the action when the keyboard moves into this part (true) or out of it (false)
+    static void onFocusChange(JComponent part, Consumer<Boolean> action) {
+        part.addFocusListener(new FocusListener() {
+            public void focusGained(FocusEvent e) {
+                action.accept(true);
+            }
+
+            public void focusLost(FocusEvent e) {
+                action.accept(false);
+            }
+        });
+    }
+
+    // Opens the row that is clicked, or the selected row with Enter. A click below the rows does nothing.
+    static <T> void openRows(JList<T> list, Consumer<T> open) {
+        list.addMouseListener(new MouseAdapter() {
+            public void mouseClicked(MouseEvent e) {
+                int row = list.locationToIndex(e.getPoint());
+                if (row >= 0 && list.getCellBounds(row, row).contains(e.getPoint())) {
+                    open.accept(list.getModel().getElementAt(row));
+                }
+            }
+        });
+        list.addKeyListener(new KeyAdapter() {
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ENTER && list.getSelectedValue() != null) {
+                    open.accept(list.getSelectedValue());
+                }
+            }
+        });
     }
 
     static void closeOnEscape(JDialog dialog) {

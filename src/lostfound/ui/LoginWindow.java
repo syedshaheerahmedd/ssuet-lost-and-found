@@ -44,8 +44,10 @@ public class LoginWindow extends JFrame {
         JPanel text = Theme.panel(null);
         text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
         addCentered(text, new JLabel(new ImageIcon(Theme.getLogo(Theme.phone ? 60 : 132))), Theme.phone ? 6 : 28);
-        addCentered(text, Theme.label("Lost & Found", Theme.phone ? Theme.SUBTITLE : Theme.TITLE, Color.WHITE), Theme.phone ? 2 : 10);
-        addCentered(text, Theme.label("Report it, find it, claim it.", Theme.BODY, Theme.LIGHT_GREY), Theme.phone ? 0 : 36);
+        addCentered(text, Theme.label("Lost & Found", Theme.phone ? Theme.SUBTITLE : Theme.TITLE, Color.WHITE),
+                Theme.phone ? 2 : 10);
+        addCentered(text, Theme.label("Report it, find it, claim it.", Theme.BODY, Theme.LIGHT_GREY),
+                Theme.phone ? 0 : 36);
         if (!Theme.phone) {
             addPoint(text, "search", "See items that look like yours at once");
             addPoint(text, "person", "Claim an item by proving it is yours");

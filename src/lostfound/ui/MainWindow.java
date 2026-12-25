@@ -127,21 +127,29 @@ public class MainWindow extends JFrame {
         JLabel name = Theme.label(user.getName(), Theme.STRONG, Color.WHITE);
         JLabel rollNo = Theme.label(user.getRollNo(), Theme.SMALL, Theme.LIGHT_GREY);
         if (Theme.phone) {
-            RoundButton button = new RoundButton("Log out", "logout", Theme.LIGHT_NAVY);
-            button.addActionListener(e -> logOut(accounts));
-            JPanel text = Theme.panel(new GridLayout(2, 1));
-            text.add(name);
-            text.add(rollNo);
-            JPanel top = new JPanel(new BorderLayout(12, 0));
-            top.setBackground(Theme.NAVY);
-            top.setBorder(new EmptyBorder(8, 12, 8, 12));
-            top.add(new JLabel(new ImageIcon(Theme.getLogo(40))), BorderLayout.WEST);
-            top.add(text, BorderLayout.CENTER);
-            top.add(button, BorderLayout.EAST);
-            add(top, BorderLayout.NORTH);
-            return;
+            addTopBar(name, rollNo, accounts);
+        } else {
+            addToMenu(name, rollNo, accounts);
         }
+    }
 
+    private void addTopBar(JLabel name, JLabel rollNo, Accounts accounts) {
+        RoundButton logOutButton = new RoundButton("Log out", "logout", Theme.LIGHT_NAVY);
+        logOutButton.addActionListener(e -> logOut(accounts));
+        JPanel text = Theme.panel(new GridLayout(2, 1));
+        text.add(name);
+        text.add(rollNo);
+
+        JPanel top = new JPanel(new BorderLayout(12, 0));
+        top.setBackground(Theme.NAVY);
+        top.setBorder(new EmptyBorder(8, 12, 8, 12));
+        top.add(new JLabel(new ImageIcon(Theme.getLogo(40))), BorderLayout.WEST);
+        top.add(text, BorderLayout.CENTER);
+        top.add(logOutButton, BorderLayout.EAST);
+        add(top, BorderLayout.NORTH);
+    }
+
+    private void addToMenu(JLabel name, JLabel rollNo, Accounts accounts) {
         name.setBorder(new EmptyBorder(0, 16, 2, 0));
         rollNo.setBorder(new EmptyBorder(0, 16, 10, 0));
         name.setMaximumSize(new Dimension(204, 24));

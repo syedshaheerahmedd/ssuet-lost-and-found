@@ -33,7 +33,7 @@ public class Accounts {
     public User signUp(String rollNo, String name, String password) throws IOException {
         rollNo = rollNo.trim().toUpperCase();
         if (!rollNo.matches("[A-Z0-9-]{5,20}") || !rollNo.matches(".*[0-9].*")) {
-            throw new IllegalArgumentException("Use letters, numbers and dashes only.");
+            throw new IllegalArgumentException("Write it like 2024-SE-041.");
         }
         name = name.trim().replace('\t', ' ');
         if (name.isEmpty()) {
@@ -56,7 +56,7 @@ public class Accounts {
         // Writes the whole file again, because the browser version cannot add to the end of a file
         List<String> lines = readLines();
         lines.add(rollNo + "\t" + name + "\t" + salt + "\t" + rounds + "\t" + user.getHash());
-        Files.write(file.toPath(), lines);
+        DataFile.write(file, lines);
         users.put(rollNo, user);
         return user;
     }
@@ -78,8 +78,7 @@ public class Accounts {
     }
 
     // Hashing again and again makes it slow to guess a password from the saved file.
-    // shortcut: PBKDF2 is the usual way, but it needs over 10 seconds in the browser version.
-    // Change to it if the accounts move to a server.
+    // PBKDF2 is the usual way to do this, but it needs over 10 seconds in the browser version.
     private static String hash(String password, String salt, int rounds) {
         MessageDigest sha = getSha();
         byte[] hash = sha.digest((salt + password).getBytes(StandardCharsets.UTF_8));

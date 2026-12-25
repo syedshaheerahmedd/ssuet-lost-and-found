@@ -23,19 +23,16 @@ import lostfound.Status;
 class ReportView extends JPanel {
     // STRICT refuses dates like 31/02/2026
     private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+            DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT);
 
     private MainWindow window;
     private LostFoundSystem system;
 
     private OptionButton lostButton = new OptionButton("I lost something");
     private OptionButton foundButton = new OptionButton("I found something");
-    private JTextField nameBox = new JTextField(10);
-    private JTextField locationBox = new JTextField(10);
-    private Field name = new Field("Item name", "For example: Black backpack", nameBox);
-    private DropDown category = new DropDown(new String[] {
-        "Electronics", "Bags", "Cards and documents", "Keys", "Books and notes", "Clothing", "Other"});
-    private Field location = new Field("Location", "For example: Library, 2nd floor", locationBox);
+    private Field name = new Field("Item name", "For example: Black backpack", new JTextField(10));
+    private DropDown category = new DropDown(Item.CATEGORIES);
+    private Field location = new Field("Location", "For example: Library, 2nd floor", new JTextField(10));
     private Field date = new Field("Date", "Day/month/year", new JTextField(10));
     private Field description = new Field("Description (optional)",
             "Colour, brand or anything that identifies it.", new JTextArea(3, 20));
@@ -51,9 +48,9 @@ class ReportView extends JPanel {
         setBorder(Theme.pageBorder());
 
         date.setText(LocalDate.now().format(DATE_FORMAT));
-        // The text cursor moves with every letter, also with the keyboard of a phone
-        nameBox.addCaretListener(e -> refresh());
-        locationBox.addCaretListener(e -> refresh());
+        name.onChange(this::refresh);
+        location.onChange(this::refresh);
+        date.onChange(this::refresh);
         category.addActionListener(e -> refresh());
         lostButton.addItemListener(e -> refresh());
         reporterContact.setText(system.getMyContact());
@@ -105,7 +102,7 @@ class ReportView extends JPanel {
         form.add(buttonPanel);
 
         RoundPanel card = new RoundPanel();
-        card.add(Theme.phone ? form : Theme.scrollPage(form), BorderLayout.CENTER);
+        card.add(Theme.scroll(form), BorderLayout.CENTER);
         return card;
     }
 
@@ -125,7 +122,7 @@ class ReportView extends JPanel {
 
         RoundPanel matchCard = new RoundPanel();
         matchCard.add(Theme.cardTitle("Is it already here?", "Heap"), BorderLayout.NORTH);
-        matchCard.add(Theme.phone ? matches : Theme.scrollPage(matches), BorderLayout.CENTER);
+        matchCard.add(Theme.scroll(matches), BorderLayout.CENTER);
         JPanel side = Theme.panel(new BorderLayout(0, 16));
         side.add(card, BorderLayout.NORTH);
         side.add(matchCard, BorderLayout.CENTER);
@@ -133,7 +130,7 @@ class ReportView extends JPanel {
     }
 
     private void addReport() {
-        LocalDate day = readDate();
+        LocalDate day = checkDate();
         boolean nameOk = name.isFilled("Enter the item name.");
         boolean locationOk = location.isFilled("Enter where it was lost or found.");
         boolean contactOk = reporterContact.isFilled("Enter a phone number or email.");
@@ -147,6 +144,7 @@ class ReportView extends JPanel {
                 system.getUser().getName(), reporterContact.getText());
 
         name.setText("");
+        category.setSelectedIndex(0);
         location.setText("");
         description.setText("");
         date.setText(LocalDate.now().format(DATE_FORMAT));
@@ -158,23 +156,29 @@ class ReportView extends JPanel {
     }
 
     // Returns null and shows an error if the date is wrong
+    private LocalDate checkDate() {
+        LocalDate day = readDate();
+        if (day == null) {
+            date.showError("Use a real day/month/year.");
+        } else if (day.isAfter(LocalDate.now())) {
+            date.showError("The date cannot be in the future.");
+            return null;
+        }
+        return day;
+    }
+
+    // Returns null if the text is not a date
     private LocalDate readDate() {
         try {
-            LocalDate day = LocalDate.parse(date.getText(), DATE_FORMAT);
-            if (day.isAfter(LocalDate.now())) {
-                date.showError("The date cannot be in the future.");
-                return null;
-            }
-            date.clearError();
-            return day;
+            return LocalDate.parse(date.getText(), DATE_FORMAT);
         } catch (DateTimeParseException e) {
-            date.showError("Use a real day/month/year.");
             return null;
         }
     }
 
     void setStatus(Status status) {
-        (status == Status.LOST ? lostButton : foundButton).setSelected(true);
+        OptionButton button = status == Status.LOST ? lostButton : foundButton;
+        button.setSelected(true);
         if (!Theme.phone) {
             name.focus();   // on a phone the keyboard would cover the form
         }
@@ -182,11 +186,21 @@ class ReportView extends JPanel {
 
     void refresh() {
         boolean lost = lostButton.isSelected();
-        location.setHint(lost ? "Where you last had it. For example: Library" : "Where you found it. For example: Library");
-        description.setHint(lost ? "Colour, brand or anything that identifies it."
-                : "Kept secret. The owner must describe it to claim it.");
+        if (lost) {
+            location.setHint("Where you last had it. For example: Library");
+            description.setHint("Colour, brand or anything that identifies it.");
+        } else {
+            location.setHint("Where you found it. For example: Library");
+            description.setHint("Kept secret. The owner must describe it to claim it.");
+        }
         preview.update(system.getNextItemId(), name.getText(), location.getText());
-        matches.setMatches(system.findMatches(lost ? Status.LOST : Status.FOUND, name.getText(),
-                (String) category.getSelectedItem(), location.getText(), LocalDate.now()), 3);
+
+        LocalDate day = readDate();
+        if (day == null) {
+            day = LocalDate.now();   // the date is not complete yet
+        }
+        Item typed = new Item(0, lost ? Status.LOST : Status.FOUND, name.getText(),
+                (String) category.getSelectedItem(), "", location.getText(), day, "", "", "");
+        matches.setMatches(system.findMatches(typed), 3);
     }
 }

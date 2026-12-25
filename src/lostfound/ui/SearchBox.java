@@ -1,8 +1,6 @@
 package lostfound.ui;
 
 import java.awt.Graphics;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
@@ -17,15 +15,7 @@ class SearchBox extends JTextField {
         setFont(Theme.BODY);
         updateBorder();
         getAccessibleContext().setAccessibleName(hint);
-        addFocusListener(new FocusAdapter() {
-            public void focusGained(FocusEvent e) {
-                updateBorder();
-            }
-
-            public void focusLost(FocusEvent e) {
-                updateBorder();
-            }
-        });
+        Theme.onFocusChange(this, focused -> updateBorder());
     }
 
     private void updateBorder() {

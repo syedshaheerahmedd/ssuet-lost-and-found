@@ -27,7 +27,6 @@ class MyClaimRow extends JPanel implements ListCellRenderer<Claim> {
     MyClaimRow(LostFoundSystem system) {
         super(new BorderLayout(14, 0));
         this.system = system;
-        setBackground(Color.WHITE);
         setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE), new EmptyBorder(8, 4, 8, 4)));
         JPanel text = Theme.panel(new GridLayout(3, 1));
@@ -44,13 +43,15 @@ class MyClaimRow extends JPanel implements ListCellRenderer<Claim> {
         tag.setId(claim.getItemId());
         name.setText(item == null ? "Removed report" : item.getName());
         if (claim.getStatus() == ClaimStatus.WAITING) {
-            result.setText("Number " + getPlace(claim) + " in the queue");
+            int place = system.getClaims(claim.getItemId()).getPlace(claim.getRollNo());
+            result.setText("Number " + place + " in the queue");
             result.setForeground(Theme.TAG_TEXT);
             next.setText("The finder checks your proof.");
         } else if (claim.getStatus() == ClaimStatus.APPROVED) {
             result.setText(claim.getStatus().toString());
             result.setForeground(Theme.GREEN);
-            next.setText("Collect it from " + (item.getFinderName().isEmpty() ? item.getReporterName() : item.getFinderName()) + ".");
+            String finder = item.getFinderName().isEmpty() ? item.getReporterName() : item.getFinderName();
+            next.setText("Collect it from " + finder + ".");
         } else {
             result.setText(claim.getStatus().toString());
             result.setForeground(Theme.RED);
@@ -58,17 +59,7 @@ class MyClaimRow extends JPanel implements ListCellRenderer<Claim> {
                     ? "You can claim again with better proof." : "The item is not available any more.");
         }
         getAccessibleContext().setAccessibleName(name.getText() + ", " + result.getText());
+        setBackground(selected ? Theme.SELECTED : Color.WHITE);
         return this;
-    }
-
-    private int getPlace(Claim claim) {
-        int place = 1;
-        for (Claim other : system.getClaims(claim.getItemId()).toArray()) {
-            if (other == claim) {
-                break;
-            }
-            place++;
-        }
-        return place;
     }
 }
