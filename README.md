@@ -3,7 +3,7 @@
 A Java desktop app that records lost and found items on campus, shows the ones that look alike, and returns them through a claim queue.
 It is a semester project for Data Structures and Algorithms (DSA).
 
-Try it in the browser: https://ssuet-lost-and-found.vercel.app (it can take up to a minute to open)
+Try it in the browser: https://ssuet-lost-and-found.vercel.app
 
 ## Data structures
 
@@ -25,13 +25,21 @@ You need JDK 17 or newer.
 
 On Windows, double-click `run.bat`.
 
-On a phone or an upright tablet, use the website. The parts of each page are then under each other and the menu is at the bottom. `Theme.phone` switches this on for screens narrower than 1000 pixels.
+On a phone or an upright tablet, use the website.
 
 To run the tests after that:
 
 ```
 java -cp out lostfound.SelfTest
 ```
+
+## The website
+
+The website runs the same Java classes, so it uses the same five structures. TeaVM turns them into JavaScript, and nothing is loaded from other servers.
+
+- `website/java` connects the page to the Java classes, and has the SHA-256 that TeaVM does not have.
+- `website/public` is the website itself: `app.js` draws the screens, and `lostfound.js` is the Java code after TeaVM.
+- After a change in the Java code, run `website/build.bat`, and then `node test.mjs` in `website` to check the result.
 
 ## Finding an item
 
@@ -45,6 +53,7 @@ java -cp out lostfound.SelfTest
 - Every student creates an account with a name, roll number and password, then logs in with the roll number.
 - There is one kind of account. Every student can report items, claim them, and decide the claims for items they found.
 - Accounts are saved in `ssuet-lost-found-accounts.txt` in your home folder. The file has a salted hash of each password, never the password itself.
+- The website saves the accounts, items and claims in the storage of the browser. Two open tabs show the same data.
 - There is no password reset. Deleting that file removes all the accounts.
 
 ## Saved data
@@ -74,5 +83,4 @@ java -cp out lostfound.SelfTest
 - Matching compares words, so "AirPods" and "earbuds" do not count as a similar name.
 - If the finder never logs in again, the claims for that item keep waiting.
 - There is no server, so every computer (and every browser on the website) has its own accounts, items and claims.
-- On a phone, the claim window only fits when the phone is upright.
 - The app cannot check that a roll number really belongs to the student who signs up.

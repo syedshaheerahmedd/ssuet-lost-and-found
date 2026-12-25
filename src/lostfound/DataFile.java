@@ -46,13 +46,13 @@ public class DataFile {
     static void write(File file, List<String> lines) throws IOException {
         Path newFile = Path.of(file.getPath() + ".new");
         Files.write(newFile, String.join("\n", lines).getBytes(StandardCharsets.UTF_8));
-        Files.move(newFile, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        Files.move(newFile, Path.of(file.getPath()), StandardCopyOption.REPLACE_EXISTING);
     }
 
     // Fills an empty system from the file
     public void load(LostFoundSystem system) throws IOException {
         boolean complete = false;
-        for (String line : Files.readAllLines(file.toPath())) {
+        for (String line : Files.readAllLines(Path.of(file.getPath()))) {
             String[] parts = line.split("\t", -1);
             for (int i = 0; i < parts.length; i++) {
                 parts[i] = parts[i].translateEscapes();

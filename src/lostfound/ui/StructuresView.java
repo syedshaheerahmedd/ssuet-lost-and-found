@@ -15,7 +15,7 @@ class StructuresView extends JPanel {
         {"Linked list", "Keeps all the items in the order they were reported.",
             "Adding at the end is O(1). Searching by name is O(n), because every item is checked."},
         {"Stack", "Shows the newest reports and undoes the last one.",
-            "Last in, first out. Adding and undoing are O(1)."},
+            "Last in, first out. Adding (push) and taking off (pop) are O(1)."},
         {"Queue", "Each item has its own queue of claims, so the earliest claim is decided first.",
             "First in, first out. Joining and leaving are O(1)."},
         {"Heap", "Ranks the items that look like a lost or found one, best match on top.",

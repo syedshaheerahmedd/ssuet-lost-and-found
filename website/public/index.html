@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSUET Lost &amp; Found</title>
+  <meta name="description" content="Report lost and found items at SSUET, see likely matches and claim what is yours.">
+  <meta name="theme-color" content="#16213a">
+  <link rel="icon" href="logo.png">
+  <link rel="preload" href="PublicSans-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="modulepreload" href="lostfound.js">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="loading" role="status">
+    <div id="badge">
+      <div id="glow"></div>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="49"/>
+        <circle cx="50" cy="50" r="49" id="ring" pathLength="100"/>
+      </svg>
+      <div id="light"></div>
+      <img src="logo.png" alt="">
+    </div>
+    <h1>Lost &amp; Found</h1>
+    <p>Sir Syed University of Engineering &amp; Technology</p>
+    <p id="text">Getting the app ready</p>
+  </div>
+  <div id="app"></div>
+  <dialog id="dialog"></dialog>
+  <div id="message" role="status"></div>
+  <script src="app.js" type="module"></script>
+  <noscript>This app needs JavaScript. Turn it on and reload the page.</noscript>
+</body>
+</html>

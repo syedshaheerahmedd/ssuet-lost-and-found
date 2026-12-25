@@ -284,7 +284,7 @@ public class LostFoundSystem {
     private String[] splitWords(String text) {
         // These words are in many names and places, so they say nothing about the item
         text = text.toLowerCase().replaceAll("\\b(the|and|with|for|near|floor|room)\\b", " ");
-        return text.split("[^\\p{L}\\p{N}]+");   // cuts at everything that is not a letter or a number
+        return text.split("[^\\p{L}\\p{Nd}]+");   // cuts at everything that is not a letter or a number
     }
 
     // Items the logged-in student reported, newest first

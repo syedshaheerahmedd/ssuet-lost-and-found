@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -74,7 +75,7 @@ public class Accounts {
         if (!file.exists()) {
             return new ArrayList<>();
         }
-        return new ArrayList<>(Files.readAllLines(file.toPath()));
+        return new ArrayList<>(Files.readAllLines(Path.of(file.getPath())));
     }
 
     // Hashing again and again makes it slow to guess a password from the saved file.
