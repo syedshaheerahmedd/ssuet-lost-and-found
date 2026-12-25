@@ -1,6 +1,6 @@
 # SSUET Lost & Found System
 
-A Java desktop app that records lost and found items on campus, shows the ones that look alike, and returns them through a claim queue.
+A Java desktop app and website that record lost and found items on campus, show the ones that look alike, and return them through a claim queue.
 It is a semester project for Data Structures and Algorithms (DSA).
 
 Try it in the browser: https://ssuet-lost-and-found.vercel.app
@@ -39,7 +39,9 @@ The website runs the same Java classes, so it uses the same five structures. Tea
 
 - `website/java` connects the page to the Java classes, and has the SHA-256 that TeaVM does not have.
 - `website/public` is the website itself: `app.js` draws the screens, and `lostfound.js` is the Java code after TeaVM.
-- After a change in the Java code, run `website/build.bat`, and then `node test.mjs` in `website` to check the result.
+- After a change in the Java code, run `website/build.bat` (it needs JDK 17 or newer, and downloads TeaVM the first time), and then `node test.mjs` in `website` (it needs Node.js) to check the result.
+- A change to a Swing screen in `src/lostfound/ui` does not reach the website. Make the same change in `website/public/app.js` too.
+- To publish, run `vercel deploy --prod` from `website/public`. Vercel is not connected to GitHub, so a push does not update the website.
 
 ## Finding an item
 
@@ -52,13 +54,14 @@ The website runs the same Java classes, so it uses the same five structures. Tea
 
 - Every student creates an account with a name, roll number and password, then logs in with the roll number.
 - There is one kind of account. Every student can report items, claim them, and decide the claims for items they found.
-- Accounts are saved in `ssuet-lost-found-accounts.txt` in your home folder. The file has a salted hash of each password, never the password itself.
+- In the desktop app, accounts are saved in `ssuet-lost-found-accounts.txt` in your home folder. The file has a salted hash of each password, never the password itself.
 - The website saves the accounts, items and claims in the storage of the browser. Two open tabs show the same data.
 - There is no password reset. Deleting that file removes all the accounts.
 
 ## Saved data
 
-- Items and claims are saved in `ssuet-lost-found-items.txt` in your home folder after every change. They load again when the app starts.
+- In the desktop app, items and claims are saved in `ssuet-lost-found-items.txt` in your home folder after every change. They load again when the app starts.
+- The website keeps items and claims in the browser storage instead, so each browser has its own.
 - The file is plain text and has the phone numbers and proofs that students typed. Do not share it.
 - The sample items appear only when this file does not exist. Delete the file to start again.
 - `DataFile.java` reads and writes the file. The data then goes back into the structures.
